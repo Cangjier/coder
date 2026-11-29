@@ -1,7 +1,7 @@
 /**
  * 日志文件的行为测试。
  *
- * 覆盖 logs/audit、logs/update、logs/usage、logs/research 的日期序号文件名、
+ * 覆盖 logs/audit、logs/update、logs/usage、logs/research、logs/work 的日期序号文件名、
  * 标题、固定字段、编号条目、同日序号连续性，以及 list 的收录与 render 的排除。
  */
 
@@ -90,6 +90,15 @@ const USAGE_OK = `# 2026-11-28-002
 说明：下个版本评估。
 `
 
+const WORK_OK = `# 2026-11-28-001
+
+工作内容：实现日志目录校验
+
+工作结论：五类日志都已覆盖。
+
+说明：无。
+`
+
 const logger = { info: () => {}, warn: () => {}, error: () => {} }
 
 let tempRoot
@@ -149,15 +158,17 @@ function checkUpdate(text) {
 }
 
 describe('日志文件名', () => {
-  it('识别三类日志路径并取出日期与序号', () => {
+  it('识别五类日志路径并取出日期与序号', () => {
     assert.equal(isLogDoc('logs/audit/2026-11-28-001.md'), true)
     assert.equal(isLogDoc('logs/update/2026-11-28-001.md'), true)
     assert.equal(isLogDoc('logs/usage/2026-11-28-001.md'), true)
     assert.equal(isLogDoc('logs/research/2026-11-28-001.md'), true)
+    assert.equal(isLogDoc('logs/work/2026-11-28-001.md'), true)
     assert.equal(logKindOf('logs/audit/2026-11-28-001.md'), 'log-audit')
     assert.equal(logKindOf('logs/update/2026-11-28-001.md'), 'log-update')
     assert.equal(logKindOf('logs/usage/2026-11-28-001.md'), 'log-usage')
     assert.equal(logKindOf('logs/research/2026-11-28-001.md'), 'log-research')
+    assert.equal(logKindOf('logs/work/2026-11-28-001.md'), 'log-work')
     assert.deepEqual(logMetaOf('logs/audit/2026-11-28-001.md'), {
       kind: 'audit',
       date: '2026-11-28',
@@ -224,6 +235,18 @@ describe('日志内容', () => {
     assert.deepEqual(result.diagnostics, [])
     assert.equal(result.entry.kind, 'research')
     assert.equal(result.entry.competitor, '同类产品甲')
+  })
+
+  it('工作日志解析出工作内容与结论', () => {
+    const result = inspectLog('.coder/logs/work/2026-11-28-001.md', WORK_OK, 'log-work', {
+      date: '2026-11-28',
+      sequence: '001',
+      stem: '2026-11-28-001',
+    })
+    assert.deepEqual(result.diagnostics, [])
+    assert.equal(result.entry.kind, 'work')
+    assert.equal(result.entry.work, '实现日志目录校验')
+    assert.equal(result.entry.workConclusion, '五类日志都已覆盖。')
   })
 
   it('使用报告日志解析出场景与反馈', () => {
@@ -305,23 +328,25 @@ describe('日志内容', () => {
 })
 
 describe('list 与日志文件', () => {
-  it('四类日志都作为可选文档被检查并计数', async () => {
+  it('五类日志都作为可选文档被检查并计数', async () => {
     const root = writeTree({
       '.coder/logs/audit/2026-11-28-001.md': AUDIT_OK,
       '.coder/logs/update/2026-11-28-001.md': UPDATE_OK,
       '.coder/logs/usage/2026-11-28-001.md': USAGE_OK.replaceAll('2026-11-28-002', '2026-11-28-001'),
       '.coder/logs/research/2026-11-28-001.md': RESEARCH_OK,
+      '.coder/logs/work/2026-11-28-001.md': WORK_OK,
     })
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
     assert.deepEqual(report.missing, [])
-    assert.equal(report.summary.logs, 4)
+    assert.equal(report.summary.logs, 5)
     assert.equal(report.summary.auditLogs, 1)
     assert.equal(report.summary.updateLogs, 1)
     assert.equal(report.summary.usageLogs, 1)
     assert.equal(report.summary.researchLogs, 1)
-    assert.equal(report.summary.optional, 4)
-    assert.match(report.text, /日志 4/)
+    assert.equal(report.summary.workLogs, 1)
+    assert.equal(report.summary.optional, 5)
+    assert.match(report.text, /日志 5/)
     assert.ok(report.documents.some((item) => item.path === '.coder/logs/audit/2026-11-28-001.md' && item.status === 'optional'))
     assert.equal(report.logs.audit[0].sequence, '001')
     assert.equal(report.logs.research[0].competitor, '同类产品甲')

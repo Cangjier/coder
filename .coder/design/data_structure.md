@@ -225,10 +225,10 @@ export interface RequirementReport {
 
 ## 日志条目
 
-日志放在 `logs/audit/`、`logs/update/`、`logs/usage/` 与 `logs/research/` 下，一个条目一个文件；文件名是日期序号，类别由目录决定，没有索引文件。
+日志放在 `logs/audit/`、`logs/update/`、`logs/usage/`、`logs/research/` 与 `logs/work/` 下，一个条目一个文件；文件名是日期序号，类别由目录决定，没有索引文件。
 
 ```ts
-export type LogKind = 'audit' | 'update' | 'usage' | 'research'
+export type LogKind = 'audit' | 'update' | 'usage' | 'research' | 'work'
 
 export interface LogEntry {
   /** 展示用文档路径，例如 .coder/logs/audit/2026-11-28-001.md */
@@ -253,6 +253,10 @@ export interface LogEntry {
   feedback: string | null
   /** 竞品调研的竞品；其他类别为 null */
   competitor: string | null
+  /** 工作日志的工作内容；其他类别为 null */
+  work: string | null
+  /** 工作日志的工作结论；其他类别为 null */
+  workConclusion: string | null
   /** 更新内容的编号条目数 */
   items: number
 }
@@ -262,7 +266,8 @@ export interface LogReport {
   update: LogEntry[]
   usage: LogEntry[]
   research: LogEntry[]
-  /** 四类日志的汇总，供 list 展示 */
+  work: LogEntry[]
+  /** 五类日志的汇总，供 list 展示 */
   all: LogEntry[]
 }
 ```
@@ -401,6 +406,8 @@ export interface Summary {
   usageLogs: number
   /** 竞品调研日志数 */
   researchLogs: number
+  /** 工作日志数 */
+  workLogs: number
   /** 提示数 */
   hints: number
   /** .coder/lock.md 是否存在 */

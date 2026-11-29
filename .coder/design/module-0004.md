@@ -1,10 +1,10 @@
 # 架构
 ## 全局视角
-日志校验从 `logs/audit`、`logs/update`、`logs/usage` 与 `logs/research` 读出条目文件，先按路径确定类别与日期序号，再校验内容，最后按类别与日期汇总并检查同一天序号是否连续。
+日志校验从 `logs/audit`、`logs/update`、`logs/usage`、`logs/research` 与 `logs/work` 读出条目文件，先按路径确定类别与日期序号，再校验内容，最后按类别与日期汇总并检查同一天序号是否连续。
 ```mermaid
 flowchart TB
   subgraph 输入
-    files["logs/audit、logs/update、logs/usage、logs/research"]
+    files["logs/audit、logs/update、logs/usage、logs/research、logs/work"]
   end
   subgraph 解析
     meta["日期与序号"]
@@ -43,7 +43,7 @@ export interface LogEntry {
   /** 展示用文档路径 */
   doc: string
   /** 所在目录决定的类别 */
-  kind: 'audit' | 'update' | 'usage' | 'research'
+  kind: 'audit' | 'update' | 'usage' | 'research' | 'work'
   /** 文件名里的日期 */
   date: string
   /** 文件名里的三位序号 */

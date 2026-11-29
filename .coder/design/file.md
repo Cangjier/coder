@@ -31,7 +31,7 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 ## src/requirement.js
 需求文件：解析 requirements 下登记、接受-待开发、开发中、本版本已完成、历史已完成、丢弃六个状态目录里的 requirement-NNNN.md，校验段落顺序、验收标准编号、当前进度、完成说明与丢弃原因；状态由所在目录决定。
 ## src/log.js
-日志文件：解析 logs/audit、logs/update、logs/usage 与 logs/research 下的 YYYY-MM-DD-NNN.md，校验日期、同一天序号连续性、标题与文件名一致、固定字段与更新内容的编号条目。
+日志文件：解析 logs/audit、logs/update、logs/usage、logs/research 与 logs/work 下的 YYYY-MM-DD-NNN.md，校验日期、同一天序号连续性、标题与文件名一致、固定字段与更新内容的编号条目。
 ## src/member.js
 成员文档：解析可选的 members/all.md 与 members/flow.md，校验主对话、成员编号、身份/工作范围/工作区名称字段与可选的成员备注，以及成员流程的场景与 Mermaid 图。
 ## src/lock.js
@@ -71,7 +71,7 @@ HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文
 ## tests/requirement.test.js
 覆盖需求文件六个状态目录、段落顺序、验收标准编号、当前进度、完成说明与丢弃原因，以及 create_requirement 的编号和写入规则。
 ## tests/log.test.js
-覆盖三类日志的日期序号文件名、标题、固定字段、更新内容编号条目、同日序号连续性，以及 list 收录与 render 排除。
+覆盖五类日志的日期序号文件名、标题、固定字段、更新内容编号条目、同日序号连续性，以及 list 收录与 render 排除。
 ## tests/member.test.js
 覆盖成员名册的主对话、成员编号、字段与可选备注，成员流程的场景与 Mermaid 图，以及 list/render 对成员文档的收录。
 ## tests/fixtures.js

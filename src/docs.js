@@ -117,7 +117,7 @@ export class CoderError extends Error {
  * 目录里同名的 error.md / warn.md 被误认。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'log-work'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
  */
 export function kindOf(relative) {
   if (relative === 'diagnosis/error.md') return 'diagnosis-error'
@@ -440,7 +440,7 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'log-work'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
@@ -455,7 +455,7 @@ export function validateDocument(doc, text, kind, files) {
     const meta = requirementMetaOf(doc.slice(DOCS_DIR.length + 1).replaceAll('\\', '/'))
     return meta === null ? [] : inspectRequirement(doc, text, meta, files).diagnostics
   }
-  if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research') {
+  if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research' || kind === 'log-work') {
     const meta = logMetaOf(doc.slice(DOCS_DIR.length + 1).replaceAll('\\', '/'))
     return meta === null ? [] : inspectLog(doc, text, kind, meta).diagnostics
   }
@@ -742,7 +742,7 @@ export async function inspectDocs({ root }) {
   const moduleDocs = []
   const issues = { open: [], close: [], all: [] }
   const requirements = { registered: [], accepted: [], developing: [], current: [], history: [], discarded: [], all: [] }
-  const logs = { audit: [], update: [], usage: [], research: [], all: [] }
+  const logs = { audit: [], update: [], usage: [], research: [], work: [], all: [] }
   let docsRootExists = false
   let discovered = []
   let projectFiles = null
@@ -885,7 +885,7 @@ export async function inspectDocs({ root }) {
       const result = inspectRequirement(doc, text, meta, await ensureProjectFiles())
       diagnostics.push(...result.diagnostics)
       requirements[meta.key].push({ ...result.entry, path: doc, relative })
-    } else if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research') {
+    } else if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research' || kind === 'log-work') {
       const meta = logMetaOf(relative)
       const result = inspectLog(doc, text, kind, meta)
       diagnostics.push(...result.diagnostics)
@@ -965,7 +965,7 @@ export async function inspectDocs({ root }) {
   }
 
   const logSort = (a, b) => a.date.localeCompare(b.date) || a.sequence.localeCompare(b.sequence)
-  for (const kind of ['audit', 'update', 'usage', 'research']) {
+  for (const kind of ['audit', 'update', 'usage', 'research', 'work']) {
     logs[kind].sort(logSort)
     const byDate = new Map()
     for (const entry of logs[kind]) {
@@ -1149,6 +1149,7 @@ export async function inspectDocs({ root }) {
     updateLogs: logs.update.length,
     usageLogs: logs.usage.length,
     researchLogs: logs.research.length,
+    workLogs: logs.work.length,
     hints: hints.length,
     locked: lock !== null,
   }
