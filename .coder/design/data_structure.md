@@ -1,6 +1,6 @@
 # 数据结构
 
-只记录跨模块传递的关键结构：诊断、诊断码、计划条目、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
+只记录跨模块传递的关键结构：诊断、诊断码、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
 
 ## 诊断
 
@@ -63,38 +63,6 @@ export interface DiagnosisCode {
   steps: DiagnosisStep[]
   /** 文件通配命中的项目文件数；全局或未检查时为 null */
   matches: number | null
-}
-```
-
-## 计划条目
-
-计划条目文件解析出的 todo / goal 条目；结构化结果保留完整条目，`list` 的 text 只展示数量。
-
-```ts
-export type PlanKind = 'todo' | 'goal'
-
-export type PlanPriority = 'P1' | 'P2' | 'P3'
-
-export interface PlanEntry {
-  /** 展示用文档路径，例如 .coder/plan/todo/T0001.md */
-  doc: string
-  /** 编码标题所在行 */
-  line: number
-  /** T0001 或 G0001 */
-  code: string
-  kind: PlanKind
-  /** 是否位于 archived 文档 */
-  archived: boolean
-  /** 全局或文件路径通配；任务范围无效时为 null */
-  scope: string | null
-  /** todo 的优先级；goal 为 null */
-  priority: PlanPriority | null
-  /** 完成预期条目数 */
-  expected: number
-  /** 当前进度条目数；goal 为 0 */
-  progress: number
-  /** 关联 ToDo 条目数；todo 为 0 */
-  todos: number
 }
 ```
 
@@ -180,10 +148,6 @@ export type DocumentKind =
   | `module-${string}`
   | 'diagnosis-error'
   | 'diagnosis-warn'
-  | 'plan-todo'
-  | 'plan-todo-archived'
-  | 'plan-goal'
-  | 'plan-goal-archived'
   | 'members-all'
   | 'members-flow'
   | 'lock'
@@ -225,8 +189,6 @@ export interface Summary {
   diagnostics: number
   /** 解析出的诊断码数量 */
   codes: number
-  /** 解析出的计划条目数量 */
-  plans: number
   /** 模块索引条目数 */
   modules: number
   /** 存在的模块详情数 */
@@ -253,8 +215,6 @@ export interface Report {
   diagnostics: Diagnostic[]
   /** 两份诊断文档解析出的诊断码 */
   diagnoses: DiagnosisCode[]
-  /** 计划条目文件解析出的计划条目 */
-  plans: PlanEntry[]
   /** modules.md 解析出的模块索引 */
   modules: ModuleEntry[]
   /** 存在的模块详情 */
@@ -273,7 +233,7 @@ export interface Report {
 
 ## 渲染
 
-渲染接收七份预期文档、存在的模块详情与存在的成员文档的正文；计划条目不渲染。输出页面路径、字节数和当前的检查状态。
+渲染接收七份预期文档、存在的模块详情与存在的成员文档的正文。输出页面路径、字节数和当前的检查状态。
 
 ```ts
 export interface RenderDocument {

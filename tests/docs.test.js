@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 
 import { DOCS_DIR, EXPECTED_DOCS, fileCoverage, inspectDocs, validateDocument } from '../src/docs.js'
-import { MODULES_EMPTY, PLAN_GOAL, PLAN_GOAL_ARCHIVED, PLAN_TODO, PLAN_TODO_ARCHIVED } from './fixtures.js'
+import { MODULES_EMPTY } from './fixtures.js'
 
 const FILE_OK = `# src/**
 源代码目录
@@ -121,10 +121,6 @@ function writeValidTree() {
     '.coder/design/modules.md': MODULES_EMPTY,
     '.coder/diagnosis/error.md': ERROR_OK,
     '.coder/diagnosis/warn.md': WARN_OK,
-    '.coder/plan/todo/T0001.md': PLAN_TODO,
-    '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-    '.coder/plan/goal/G0001.md': PLAN_GOAL,
-    '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
   })
 }
 
@@ -157,13 +153,12 @@ describe('inspectDocs', () => {
 
   it('text 只打印数量，不罗列文档路径', async () => {
     const report = await inspect(writeValidTree())
-    assert.match(report.text, /预期 7｜找到 7｜可选 4/)
+    assert.match(report.text, /预期 7｜找到 7｜可选 0/)
     assert.doesNotMatch(report.text, /文档：/)
     assert.doesNotMatch(report.text, /\[ok\]|\[optional\]|\[missing\]|\[illegal\]/)
-    assert.doesNotMatch(report.text, /\.coder\/plan\/todo\/T0001\.md/)
     // 结构化结果仍然包含每份文档。
-    assert.ok(report.documents.some((document) => document.path === '.coder/plan/todo/T0001.md'))
-    assert.equal(report.documents.length, 11)
+    assert.ok(report.documents.some((document) => document.path === '.coder/design/flow.md'))
+    assert.equal(report.documents.length, 7)
   })
 
   it('把预期之外的文档标为非法文档', async () => {
@@ -176,10 +171,6 @@ describe('inspectDocs', () => {
         '.coder/design/modules.md': MODULES_EMPTY,
         '.coder/diagnosis/error.md': ERROR_OK,
         '.coder/diagnosis/warn.md': WARN_OK,
-        '.coder/plan/todo/T0001.md': PLAN_TODO,
-        '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-        '.coder/plan/goal/G0001.md': PLAN_GOAL,
-        '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
         '.coder/design/extra.md': '# extra\n多余文档\n',
         '.coder/design/notes.txt': 'not markdown',
       }),
@@ -202,10 +193,6 @@ describe('inspectDocs', () => {
       '.coder/design/modules.md': MODULES_EMPTY,
       '.coder/diagnosis/error.md': ERROR_OK,
       '.coder/diagnosis/warn.md': WARN_OK,
-      '.coder/plan/todo/T0001.md': PLAN_TODO,
-      '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-      '.coder/plan/goal/G0001.md': PLAN_GOAL,
-      '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
     })
     const report = await inspect(root)
     assert.equal(report.ok, false)
@@ -224,10 +211,6 @@ describe('inspectDocs', () => {
       '.coder/design/modules.md': MODULES_EMPTY,
       '.coder/diagnosis/error.md': '',
       '.coder/diagnosis/warn.md': '',
-      '.coder/plan/todo/T0001.md': PLAN_TODO,
-      '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-      '.coder/plan/goal/G0001.md': PLAN_GOAL,
-      '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
     })
     const report = await inspect(root)
     assert.equal(report.ok, true)
@@ -262,10 +245,6 @@ describe('inspectDocs', () => {
       '.coder/design/modules.md': MODULES_EMPTY,
       '.coder/diagnosis/error.md': ERROR_OK,
       '.coder/diagnosis/warn.md': WARN_OK,
-      '.coder/plan/todo/T0001.md': PLAN_TODO,
-      '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-      '.coder/plan/goal/G0001.md': PLAN_GOAL,
-      '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
       'README.md': '# hello\n',
       'extra.txt': 'x',
     })
@@ -634,64 +613,6 @@ export interface Diagnostic {
 `
     const report = validateDocument('.coder/design/data_structure.md', text, 'data')
     assert.deepEqual(report, [])
-  })
-})
-
-describe('计划条目文件', () => {
-  const base = {
-    '.coder/design/file.md': FILE_OK,
-    '.coder/design/architecture.md': ARCHITECTURE_OK,
-    '.coder/design/flow.md': FLOW_OK,
-    '.coder/design/data_structure.md': DATA_OK,
-    '.coder/design/modules.md': MODULES_EMPTY,
-    '.coder/diagnosis/error.md': ERROR_OK,
-    '.coder/diagnosis/warn.md': WARN_OK,
-  }
-
-  it('没有计划文件时不报缺失', async () => {
-    const report = await inspect(writeTree(base))
-    assert.equal(report.ok, true)
-    assert.deepEqual(report.missing, [])
-    assert.equal(report.summary.expected, 7)
-    assert.equal(report.summary.plans, 0)
-  })
-
-  it('文件名与标题编码不一致报 plan.file.code', async () => {
-    const report = await inspect(
-      writeTree({
-        ...base,
-        '.coder/plan/todo/T0002.md': PLAN_TODO,
-      }),
-    )
-    assert.equal(report.ok, false)
-    assert.deepEqual(report.missing, [])
-    assert.equal(rules(report, 'plan.file.code').length, 1)
-    assert.equal(report.summary.plans, 0)
-  })
-
-  it('空计划文件报 plan.no-code', async () => {
-    const report = await inspect(
-      writeTree({
-        ...base,
-        '.coder/plan/goal/G0001.md': '',
-      }),
-    )
-    assert.equal(report.ok, false)
-    assert.equal(rules(report, 'plan.no-code').length, 1)
-  })
-
-  it('计划文件属于可选文档，不进入预期文档计数', async () => {
-    const report = await inspect(
-      writeTree({
-        ...base,
-        '.coder/plan/todo/T0001.md': PLAN_TODO,
-      }),
-    )
-    assert.equal(report.ok, true)
-    const status = report.documents.find((document) => document.path === '.coder/plan/todo/T0001.md')
-    assert.equal(status.status, 'optional')
-    assert.equal(report.summary.plans, 1)
-    assert.equal(report.summary.optional, 1)
   })
 })
 

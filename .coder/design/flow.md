@@ -45,20 +45,6 @@ flowchart TD
   J --> K
   K --> L[写入 diagnoses]
 ```
-## 检查计划条目
-在 list 时解析 plan/todo 与 plan/goal 下的单条目文件（含 archived），校验文件名编码与标题一致、目录前缀、字段顺序、编号条目、完成预期、当前进度和关联 ToDo；同一个编码不能同时留在 active 与 archived。
-
-```mermaid
-flowchart TD
-  A[读取 plan/todo 与 plan/goal 下的单条目文件] --> B[校验文件名编码与 # 标题一致]
-  B --> C[校验目录前缀与 4 位数字]
-  C --> D[校验字段顺序与编号]
-  D --> E[校验完成预期、进度通配与关联 ToDo]
-  E --> F{active 与 archived 重复?}
-  F -- 是 --> G[报 plan.code.archived-duplicate]
-  F -- 否 --> H[写入 plans]
-```
-
 ## 检查模块文档
 list 解析 modules.md 和存在的 module-NNNN.md，校验模块编码、架构/流程/数据结构分段、子模块引用，以及索引与详情文件是否成对。
 

@@ -11,7 +11,7 @@ import { after, before, describe, it } from 'node:test'
 
 import { inspectDocs } from '../src/docs.js'
 import { inspectDiagnosis, scopeMatches } from '../src/diagnosis.js'
-import { MODULES_EMPTY, PLAN_GOAL, PLAN_GOAL_ARCHIVED, PLAN_TODO, PLAN_TODO_ARCHIVED } from './fixtures.js'
+import { MODULES_EMPTY } from './fixtures.js'
 
 const DOC = '.coder/diagnosis/error.md'
 
@@ -109,10 +109,6 @@ function writeProject(errorText, warnText, extra = {}) {
     '.coder/design/modules.md': MODULES_EMPTY,
     '.coder/diagnosis/error.md': errorText,
     '.coder/diagnosis/warn.md': warnText,
-    '.coder/plan/todo/T0001.md': PLAN_TODO,
-    '.coder/plan/todo/archived/T0002.md': PLAN_TODO_ARCHIVED,
-    '.coder/plan/goal/G0001.md': PLAN_GOAL,
-    '.coder/plan/goal/archived/G0002.md': PLAN_GOAL_ARCHIVED,
     ...extra,
   })
 }

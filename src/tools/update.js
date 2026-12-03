@@ -267,7 +267,7 @@ export function createUpdateTool(logger) {
     name: 'update',
     description: [
       'Replace or delete .coder/ documents. Source files are staged under tmp/.',
-      'updates is a non-empty array. Each item is either { source, target } or { target, delete: true }: source must be a file under the project tmp/ directory, target is any file under .coder/ except .coder/lock.md, and target may be an existing file or a new file; missing parent directories are created. A { target, delete: true } item removes an existing .coder/ file, which is how a completed plan entry leaves plan/todo/ or plan/goal/ when it is archived under archived/.',
+      'updates is a non-empty array. Each item is either { source, target } or { target, delete: true }: source must be a file under the project tmp/ directory, target is any file under .coder/ except .coder/lock.md, and target may be an existing file or a new file; missing parent directories are created. A { target, delete: true } item removes an existing .coder/ file, which is how a document that moved into an archived copy leaves its active path.',
       'Without a lock, update replaces the targets directly, returns a warning that the tree is unlocked and that update is intended for process changes, and makes no commit.',
       'While locked, update checks the lock hash on every call and refuses on a mismatch. The first call (no key) validates input, generates a random key, and returns a plan without modifying files: dsh must start a subagent to review the tmp sources and decide supplement or adjustment. The second call passes the same updates, the key, decision (supplement or adjustment), and review (the original user authorization text). It re-checks the lock hash and source hashes, replaces the files, updates the lock hash, and commits.',
       'supplement commits on the current branch. adjustment first commits the current working tree as a checkpoint, then creates the new branch named by the second call\'s branch argument, then replaces, hashes, and commits. The second adjustment call must pass branch; the second supplement call must omit it. No push and no complex rollback: git and the fs sandbox are the backstop.',
@@ -295,7 +295,7 @@ export function createUpdateTool(logger) {
               target: {
                 type: 'string',
                 description:
-                  'Target path under .coder/, for example .coder/design/flow.md or .coder/plan/todo/T0001.md. .coder/lock.md is not allowed.',
+                  'Target path under .coder/, for example .coder/design/flow.md. .coder/lock.md is not allowed.',
               },
               delete: {
                 type: 'boolean',

@@ -2,7 +2,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 # DESIGN
 
-设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；计划条目在 `.coder/plan/todo/`、`.coder/plan/todo/archived/`、`.coder/plan/goal/` 和 `.coder/plan/goal/archived/` 下，一项一个文件，文件名就是编码；`.coder/manifest.json` 是可选的配置；成员文档在 `.coder/members/` 下，包括可选的 `all.md` 和 `flow.md`。
+设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；`.coder/manifest.json` 是可选的配置；成员文档在 `.coder/members/` 下，包括可选的 `all.md` 和 `flow.md`。
 
 ## file.md
 
@@ -151,56 +151,6 @@ console.log({ recorded, current })
 - 诊断文档只用 `#` 写诊断码；作用范围、诊断方式和步骤都写成普通行，第一个诊断码之前不能有正文。
 - 步骤内容是自然语言，`list` 检查格式、编号、通配命中和日志围栏，不执行步骤，也不判断步骤是否足够详细。
 
-## plan/todo/T####.md、plan/goal/G####.md 与 archived
-
-计划条目一项一个文件，文件名就是编码：todo 放 `.coder/plan/todo/T0001.md`（进行中）和 `.coder/plan/todo/archived/T0001.md`（已归档）；goal 放 `.coder/plan/goal/G0001.md`（进行中）和 `.coder/plan/goal/archived/G0001.md`（已归档）。文件里只有一个编码标题，字段与编号条目跟在标题后面。
-
-```md
-# T0001
-
-任务范围：src/**
-
-优先级：P1
-
-完成预期：
-
-1. 如果计划文件缺少字段，则 list 报告 plan.* 诊断，否则通过。
-2. 如果编号不连续，则 list 报错，否则通过。
-
-当前进度：
-
-1. [src/**] 解析与校验已实现。
-```
-
-```md
-# G0001
-
-任务范围：src/**
-
-完成预期：
-
-1. 如果计划文件无法由 list 机械校验，则视为未达成，否则通过。
-
-关联ToDo：
-
-1. T0001
-```
-
-- `plan/todo/` 与 `plan/todo/archived/` 只放 `T` 开头的编码，`plan/goal/` 与 `plan/goal/archived/` 只放 `G` 开头的编码；数字部分固定 4 位。
-- 文件名决定编码与归档状态；文件里的 `# T0001` / `# G0001` 标题必须与文件名一致，否则报 `plan.file.code`。
-- 计划条目文件是可选的：没有 `plan/` 目录或目录为空表示当前没有待办或归档记录，不报缺失。
-- 任务完成后把条目移到 `archived/` 目录；同一个编码不能同时出现在 active 与 archived 目录，否则报 `plan.code.archived-duplicate`。
-- `任务范围` 只能是 `全局`，或相对于项目根目录的文件路径通配；通配写法与 `file.md` 相同。
-- todo 的字段顺序是 `任务范围 → 优先级 → 完成预期 → 当前进度`；goal 是 `任务范围 → 完成预期 → 关联ToDo`。
-- `优先级` 只能是 `P1`、`P2` 或 `P3`。
-- todo 的 `完成预期`、`当前进度` 和 goal 的 `完成预期`、`关联ToDo` 下面的条目从 `1.` 开始连续编号。
-- 完成预期写成 `如果 ... 则 ...，否则 ...`；当前进度写成 `[文件路径通配] 说明`。
-- `关联ToDo` 的条目是 `T` 加 4 位数字。
-- 计划文件只用一个 `#` 标题写编码；字段和条目都写成普通行，第二个 `#` 标题报 `plan.code.multiple`。
-- 空计划文件报 `plan.no-code`；计划文件必须从编码标题开始。
-- `list` 检查文件名与编码、字段顺序与重复、编号、句式、进度里的文件通配和关联 ToDo 格式；任务是否真的完成、进度描述是否属实无法机械判断。
-- 归档时用 `update` 写入 `archived/` 下的新文件，再用 `{ "target": "...", "delete": true }` 删除 active 文件。
-
 ## manifest.json
 
 `.coder/manifest.json` 是可选配置，空文件等同默认值。目前只支持一个键：
@@ -256,7 +206,7 @@ console.log({ recorded, current })
 
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md`、`members/all.md`、`members/flow.md`、`manifest.json` 与计划条目文件是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。`plan/todo/T####.md`、`plan/todo/archived/T####.md`、`plan/goal/G####.md` 和 `plan/goal/archived/G####.md` 会检查文件名与标题编码、字段顺序、编号、完成预期句式、当前进度和关联 ToDo，并检查同一个编码是否同时留在 active 与 archived。成员文档会检查 `all.md` 的主对话、`# 成员N` 编号与字段（含成员的备注），以及 `flow.md` 的场景和 Mermaid 图。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents` 与 `plans`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md`、`members/all.md`、`members/flow.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。成员文档会检查 `all.md` 的主对话、`# 成员N` 编号与字段（含成员的备注），以及 `flow.md` 的场景和 Mermaid 图。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
 
 ### 预期文档
 
@@ -270,7 +220,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 | `.coder/diagnosis/error.md` | E 开头的错误诊断码 |
 | `.coder/diagnosis/warn.md` | W 开头的警告诊断码 |
 
-`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。计划条目文件不是预期文档：`.coder/plan/todo/T####.md`、`.coder/plan/todo/archived/T####.md`、`.coder/plan/goal/G####.md` 和 `.coder/plan/goal/archived/G####.md` 属于可选白名单，存在时检查、不存在不报缺失；`plan/` 下不符合这些路径形式的文件是非法文档。`.coder/design/module-NNNN.md`、`.coder/members/all.md`、`.coder/members/flow.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
+`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。`.coder/design/module-NNNN.md`、`.coder/members/all.md`、`.coder/members/flow.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
 ### 格式约定
 
@@ -341,23 +291,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - 作用范围、诊断方式和每个步骤之间空一行，Markdown 才会逐行显示。
 - 步骤内容是自然语言，`list` 只检查格式、编号、通配命中和日志围栏，不执行步骤，也不判断步骤是否足够详细。
 
-#### plan/todo/T####.md、plan/goal/G####.md 与 archived
-
-- 每个文件一个条目，文件名是 `T####.md` 或 `G####.md`；todo 目录只允许 `T\d{4}.md`，goal 目录只允许 `G\d{4}.md`，数字部分固定 4 位。
-- 文件里只有一个一级标题 `# T0001` / `# G0001`，且必须与文件名一致；文件名与标题不一致报 `plan.file.code`。
-- 同一份文件里出现第二个一级标题报 `plan.code.multiple`；`##` 标题报 `plan.heading.level`，其他正文行报 `plan.body`。
-- 第一个编码标题之前不能有正文；空文件报 `plan.no-code`。
-- 每个文件必须包含规定字段，字段顺序固定且不能重复：
-  - todo：`任务范围`、`优先级`、`完成预期`、`当前进度`；
-  - goal：`任务范围`、`完成预期`、`关联ToDo`。
-- `任务范围` 必须是 `全局` 或合法的文件路径通配。
-- `优先级` 必须是 `P1`、`P2` 或 `P3`。
-- todo 的 `完成预期` 和 `当前进度` 至少各有一个条目；goal 的 `完成预期` 和 `关联ToDo` 至少各有一个条目；条目从 `1.` 开始连续编号。
-- 完成预期必须匹配 `如果 ... 则 ...，否则 ...`；当前进度必须匹配 `[文件通配] 说明`。
-- `关联ToDo` 至少有一个条目，每个条目是 `T` 加 4 位数字。
-- 字段之间空一行，Markdown 才会逐行显示。
-- 没有计划文件时不报缺失；`plan/` 目录下不符合命名规则的文件是非法文档。
-
 #### manifest.json
 
 - 文件可选；不存在或为空时使用默认配置。
@@ -399,20 +332,18 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `diagnostics`：每条诊断包含 `doc`、`line`（能定位时）、`rule` 与 `message`。
 - `diagnoses`：两份诊断文档里解析出的诊断码，包含 `code`、`severity`、`scope`、`scopeKind`、`method`、`steps`、`matches`。
 - `summary.codes`：解析出的诊断码数量。
-- `plans`：计划条目文件里解析出的条目，包含 `code`、`kind`、`archived`、`scope`、`priority`、`expected`、`progress`、`todos`。
-- `summary.plans`：解析出的计划条目数量。
 - `hints`：提示列表，`kind: 'large-code'` 含 `path`、`bytes`、`threshold`，`kind: 'unused-glob'` 含 `doc`、`line`、`path`；`summary.hints` 是提示数量，不影响 `ok`。
 - `manifest`：生效的配置，包含 `largeCodeFileBytes`。
 - `ok`：没有非法文档、没有缺失文档、也没有任何诊断时为 `true`。
 
 ## render
 
-`render` 把 `.coder/` 的七份预期文档、存在的模块详情和存在的成员文档渲染成一个 `design.html`；计划条目不渲染。
+`render` 把 `.coder/` 的七份预期文档、存在的模块详情和存在的成员文档渲染成一个 `design.html`。
 
 - 默认输出目录：`dist/.coder/`；文件名固定 `design.html`。
 - 调用参数 `out` 可以指定另一个输出目录。
 - 页面内嵌七份预期文档、`design/module-NNNN.md` 和存在的 `members/all.md` / `members/flow.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，成员文档渲染为 Markdown，diagnosis/error.md 与 warn.md 渲染为 Markdown 诊断码目录，左侧是目录。
-- 计划条目文件不进入渲染页面；成员文档存在时进入页面，不存在时页面不显示空区块。
+- 成员文档存在时进入页面，不存在时页面不显示空区块。
 - 页面不显示额外的状态或提示文案。
 - 页面在服务端预置全部被渲染文档的源码；脚本不可用时保留源码作为正文，脚本可用时升级为树表格 / Markdown / Mermaid。
 - Markdown 由 marked 渲染，Mermaid 图由 mermaid 渲染，两者从 jsDelivr 加载。
@@ -445,7 +376,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 - `source` 必须位于项目根目录的 `tmp/` 下，是普通文件，使用 `/` 分隔；`delete: true` 的项不需要 `source`。
 - 使用 git 的项目在 file.md 中用 `# .git/**` 覆盖 git 目录，用 `# tmp/**` 覆盖暂存目录，避免覆盖检查把这些文件报成未描述。
-- `target` 是 `.coder/` 下的任意文件，例如 `.coder/design/flow.md`、`.coder/diagnosis/error.md` 或 `.coder/plan/todo/T0001.md`；`.coder/lock.md` 由工具维护，不能作为 target。
+- `target` 是 `.coder/` 下的任意文件，例如 `.coder/design/flow.md` 或 `.coder/diagnosis/error.md`；`.coder/lock.md` 由工具维护，不能作为 target。
 - 替换项的 `target` 可以已经存在，也可以缺失；缺失时创建它和必要的父目录。已存在时必须是普通文件。
 - 删除项的 `target` 必须已经存在且是普通文件；删除后父目录保留。
 - 同一目标只能出现一次。

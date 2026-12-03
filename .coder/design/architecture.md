@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-从 Host 的 tools 服务到五个工具，再向下经过扫描层和诊断层；file.md 的通配覆盖项目文件并反向检查标题引用，诊断码的文件通配范围在 list 时检查命中，计划条目、模块与成员文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示，render 复用扫描结果生成 HTML。
+从 Host 的 tools 服务到五个工具，再向下经过扫描层和诊断层；file.md 的通配覆盖项目文件并反向检查标题引用，诊断码的文件通配范围在 list 时检查命中，模块与成员文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示，render 复用扫描结果生成 HTML。
 
 ```mermaid
 flowchart TB
@@ -26,7 +26,6 @@ flowchart TB
     flow["flow.md 校验"]
     data["data_structure.md 校验"]
     diag["诊断码校验"]
-    plan["计划文档校验"]
     module["模块文档校验"]
     memberDoc["成员文档校验"]
     scope["作用范围命中"]
@@ -93,20 +92,6 @@ flowchart LR
   E -- 否 --> G[全局范围]
   F --> H[写入 diagnoses]
   G --> H
-```
-
-## 局部视角：计划条目
-只回答「todo / goal 单条目文件如何被校验和归档」：文件名与标题编码、字段顺序、编号条目、完成预期、当前进度、关联 ToDo，以及 active 与 archived 是否重复。
-
-```mermaid
-flowchart LR
-  A[读取 plan/todo 与 plan/goal 下的单条目文件] --> B[校验文件名编码与 # T0001 / # G0001 一致]
-  B --> C[校验目录前缀与 4 位数字]
-  C --> D[校验字段顺序与编号条目]
-  D --> E[校验完成预期、进度通配与关联 ToDo]
-  E --> F{同一编码在 active 与 archived?}
-  F -- 是 --> G[报 plan.code.archived-duplicate]
-  F -- 否 --> H[写入 plans]
 ```
 
 ## 局部视角：模块

@@ -10,7 +10,7 @@ import { after, before, describe, it } from 'node:test'
 
 import { renderDesign } from '../src/render.js'
 import { createLockTool } from '../src/tools/lock.js'
-import { MODULES_EMPTY, PLAN_GOAL, PLAN_GOAL_ARCHIVED, PLAN_TODO, PLAN_TODO_ARCHIVED } from './fixtures.js'
+import { MODULES_EMPTY } from './fixtures.js'
 
 const FILE_OK = `# src/**
 源代码目录
@@ -95,12 +95,6 @@ function writeProject(label = 'project') {
   writeFileSync(join(root, '.coder', 'design', 'modules.md'), MODULES_EMPTY)
   writeFileSync(join(root, '.coder', 'diagnosis', 'error.md'), ERROR_OK)
   writeFileSync(join(root, '.coder', 'diagnosis', 'warn.md'), WARN_OK)
-  mkdirSync(join(root, '.coder', 'plan', 'todo', 'archived'), { recursive: true })
-  mkdirSync(join(root, '.coder', 'plan', 'goal', 'archived'), { recursive: true })
-  writeFileSync(join(root, '.coder', 'plan', 'todo', 'T0001.md'), PLAN_TODO)
-  writeFileSync(join(root, '.coder', 'plan', 'todo', 'archived', 'T0002.md'), PLAN_TODO_ARCHIVED)
-  writeFileSync(join(root, '.coder', 'plan', 'goal', 'G0001.md'), PLAN_GOAL)
-  writeFileSync(join(root, '.coder', 'plan', 'goal', 'archived', 'G0002.md'), PLAN_GOAL_ARCHIVED)
   return root
 }
 
@@ -131,7 +125,6 @@ describe('renderDesign', () => {
     assert.match(html, /\.coder\/design\/file\.md/)
     assert.match(html, /\.coder\/design\/data_structure\.md/)
     assert.match(html, /\.coder\/diagnosis\/error\.md/)
-    assert.doesNotMatch(html, /\.coder\/plan\//)
     assert.match(html, /W0001/)
     assert.match(html, /interface Diagnostic/)
     assert.match(html, /doc-fallback/)

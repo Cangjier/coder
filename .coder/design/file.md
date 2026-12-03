@@ -11,7 +11,7 @@ bundle 补丁：插入 id 为 coder 的 Host 插件行。
 # src
 源码目录。
 ## src/docs.js
-文档扫描与格式诊断：扫描 .coder/ 文档树，比对预期文档与可选文档，执行设计、诊断、计划、模块与成员文档的确定性检查，反向校验 file.md 引用，读取 .coder/manifest.json，并汇总条目、交叉引用与大文件提示。
+文档扫描与格式诊断：扫描 .coder/ 文档树，比对预期文档与可选文档，执行设计、诊断、模块与成员文档的确定性检查，反向校验 file.md 引用，读取 .coder/manifest.json，并汇总条目、交叉引用与大文件提示。
 ## src/glob.js
 通配匹配：支持 *、**、? 的路径匹配与文件覆盖检查。
 ## src/markdown.js
@@ -22,8 +22,6 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 诊断文档：解析 error.md / warn.md，校验诊断码、作用范围、诊断方式、步骤格式与编号，并检查文件通配命中。
 ## src/scope.js
 作用范围：全局与文件路径通配的合法性校验，以及通配命中。
-## src/plan.js
-计划条目：解析 plan/todo 与 plan/goal 下的 T####/G#### 单条目文件（含 archived），校验文件名与标题编码、字段顺序、编号、完成预期、当前进度与关联 ToDo。
 ## src/module.js
 模块文档：解析 modules.md 与可选的 module-NNNN.md，校验模块编码、说明、架构/流程/数据结构分段与子模块引用。
 ## src/member.js
@@ -33,7 +31,7 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 ## src/git.js
 update 的 git 操作：提交指定文件、checkpoint 与新建分支。
 ## src/render.js
-HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文档写成单页 design.html；计划条目文件不渲染。
+HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文档写成单页 design.html。
 # src/tools
 工具定义目录。
 ## src/tools/list.js
@@ -49,11 +47,9 @@ HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文
 # tests
 测试目录。
 ## tests/docs.test.js
-覆盖扫描、缺失、非法、file.md 引用与覆盖、七份文档及计划条目的格式诊断，以及 manifest.json 与大文件提示。
+覆盖扫描、缺失、非法、file.md 引用与覆盖、七份文档的格式诊断，以及 manifest.json 与大文件提示。
 ## tests/diagnosis.test.js
 覆盖诊断码格式、前缀、作用范围、通配命中、诊断方式与步骤格式。
-## tests/plan.test.js
-覆盖计划文件名与编码、字段、编号、完成预期、当前进度、关联 ToDo 与归档一致性。
 ## tests/module.test.js
 覆盖模块索引、模块详情、子模块引用、索引交叉检查与渲染收录。
 ## tests/member.test.js

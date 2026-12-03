@@ -5,13 +5,12 @@
  * `<root>/.coder/` 下的文件全部列出来，与预期集合比对，再按
  * `docs/design.md` 的格式约定逐份诊断。
  *
- * 五份设计文档、两份诊断文档和计划条目文件的规则都以「确定性」为前提，可选
- * 的模块详情与成员文档共用同一套检查；
+ * 五份设计文档与两份诊断文档的规则都以「确定性」为前提，可选的模块详情与
+ * 成员文档共用同一套检查；
  * 所以只做能够机械判定的检查：标题路径是否合法、同一路径是否重复、说明是否
  * 为空、是否有反向表述、视角是否有图、场景是否有 mermaid 图、数据结构是否用
  * ts interface 表达、诊断码与作用范围是否合法、步骤格式与编号、文件通配范围
- * 是否命中、计划编码与字段顺序、编号条目和关联 ToDo 是否合法、模块索引与详情
- * 是否成对、成员名册的字段与成员流程的场景是否完整。
+ * 是否命中、模块索引与详情是否成对、成员名册的字段与成员流程的场景是否完整。
  * 判不了的（例如图是否真的描述了代码、任务是否真的完成）不猜，也不报。
  *
  * 文档目录、预期文档和格式规则都是固化的，不接受配置。
@@ -36,7 +35,6 @@ import {
   moduleKindOf,
   moduleNumber,
 } from './module.js'
-import { inspectPlan, planKindOf, planMetaOf } from './plan.js'
 
 export { analyzeMarkdown }
 
@@ -105,17 +103,15 @@ export class CoderError extends Error {
 /**
  * 根据文档路径推断它属于哪一类格式。
  *
- * 设计文档用 basename 判断；诊断文档和计划文档按完整相对路径判断，避免其他
- * 目录里同名的 error.md / warn.md 被误认。
+ * 设计文档用 basename 判断；诊断文档按完整相对路径判断，避免其他目录里同名
+ * 的 error.md / warn.md 被误认。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
  */
 export function kindOf(relative) {
   if (relative === 'diagnosis/error.md') return 'diagnosis-error'
   if (relative === 'diagnosis/warn.md') return 'diagnosis-warn'
-  const planKind = planKindOf(relative)
-  if (planKind !== null) return planKind
   const moduleKind = moduleKindOf(relative)
   if (moduleKind !== null) return moduleKind
   const memberKind = memberKindOf(relative)
@@ -138,7 +134,6 @@ export function kindOf(relative) {
 export function isOptionalDoc(relative) {
   return (
     relative === MANIFEST_DOC ||
-    planKindOf(relative) !== null ||
     isOptionalModuleDoc(relative) ||
     isMemberDoc(relative)
   )
@@ -424,16 +419,13 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
 export function validateDocument(doc, text, kind, files) {
   if (kind === 'diagnosis-error' || kind === 'diagnosis-warn') {
     return inspectDiagnosis(doc, text, diagnosisSeverity(kind), files).diagnostics
-  }
-  if (kind.startsWith('plan-')) {
-    return inspectPlan(doc, text, kind).diagnostics
   }
   if (kind === 'members-all') return inspectMembersAll(doc, text).diagnostics
   if (kind === 'members-flow') return inspectMembersFlow(doc, text).diagnostics
@@ -622,7 +614,7 @@ function formatReport(report) {
   const lines = [`Coder 文档检查：${report.docsRoot}`]
   if (!report.docsRootExists) lines.push(`（${DOCS_DIR}/ 不存在。）`)
   lines.push(
-    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜计划 ${report.summary.plans}｜模块 ${report.summary.modules}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}${report.summary.locked ? '｜已上锁' : ''}`,
+    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜模块 ${report.summary.modules}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}${report.summary.locked ? '｜已上锁' : ''}`,
   )
   if (report.illegal.length > 0) {
     lines.push('')
@@ -709,7 +701,6 @@ export async function inspectDocs({ root }) {
   const docsRoot = path.resolve(absoluteRoot, DOCS_DIR)
   const diagnostics = []
   const diagnoses = []
-  const plans = []
   const modules = []
   const moduleDocs = []
   let docsRootExists = false
@@ -838,10 +829,6 @@ export async function inspectDocs({ root }) {
       const result = inspectDiagnosis(doc, text, diagnosisSeverity(kind), await ensureAllFiles())
       diagnostics.push(...result.diagnostics)
       diagnoses.push(...result.codes)
-    } else if (kind.startsWith('plan-')) {
-      const result = inspectPlan(doc, text, kind, planMetaOf(relative)?.code ?? null)
-      diagnostics.push(...result.diagnostics)
-      plans.push(...result.entries)
     } else if (kind === 'modules') {
       const result = inspectModules(doc, text)
       diagnostics.push(...result.diagnostics)
@@ -860,27 +847,6 @@ export async function inspectDocs({ root }) {
       const references = await fileReferences(text, absoluteRoot, projectFiles)
       diagnostics.push(...references.diagnostics)
       referenceHints.push(...references.hints)
-    }
-  }
-
-  const planRank = (entry) => (entry.kind === 'todo' ? 0 : 2) + (entry.archived ? 1 : 0)
-  plans.sort((a, b) => planRank(a) - planRank(b) || a.code.localeCompare(b.code))
-
-  const planCodes = new Map()
-  for (const entry of plans) {
-    const key = `${entry.kind}:${entry.code}`
-    const previous = planCodes.get(key)
-    if (previous === undefined) {
-      planCodes.set(key, entry)
-    } else if (previous.archived !== entry.archived) {
-      diagnostics.push(
-        diagnostic(
-          entry.doc,
-          entry.line,
-          'plan.code.archived-duplicate',
-          `${entry.code} 同时出现在 ${previous.doc} 与 ${entry.doc}；完成的任务只保留在归档文档中。`,
-        ),
-      )
     }
   }
 
@@ -1009,7 +975,6 @@ export async function inspectDocs({ root }) {
     missing: missing.length,
     diagnostics: diagnostics.length,
     codes: diagnoses.length,
-    plans: plans.length,
     modules: modules.length,
     moduleFiles: moduleDocs.length,
     hints: hints.length,
@@ -1027,7 +992,6 @@ export async function inspectDocs({ root }) {
     missing,
     diagnostics,
     diagnoses,
-    plans,
     modules,
     moduleDocs,
     hints,
