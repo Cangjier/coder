@@ -655,8 +655,7 @@ ${renderFallbackSections(docs)}
 /**
  * 渲染 `.coder/` 的预期文档、模块详情与成员文档到 `design.html`。
  *
- * 计划条目文件（todo / goal）与问题文件不进入页面：它们数量多，适合用
- * `list` 查看。
+ * 计划条目文件（todo / goal）不进入页面：它们数量多，适合用 `list` 查看。
  *
  * @param {object} options - 选项。
  * @param {string} options.root - 项目根目录。

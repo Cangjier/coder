@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-文档检查从项目根目录出发，扫描 `.coder` 下的全部文件，比对预期文档与可选白名单，再把每份 Markdown 交给对应的结构检查器；同时读取可选的 manifest.json，对超过阈值的大代码文件给出拆分提示。诊断与计划校验、需求校验与日志校验是检查层里的子模块。
+文档检查从项目根目录出发，扫描 `.coder` 下的全部文件，比对预期文档与可选白名单，再把每份 Markdown 交给对应的结构检查器；同时读取可选的 manifest.json，对超过阈值的大代码文件给出拆分提示。诊断与计划校验与成员文档校验是检查层里的子模块。
 ```mermaid
 flowchart TB
   subgraph 入口
@@ -14,9 +14,6 @@ flowchart TB
     design["设计文档检查"]
     diagnosis["诊断与计划检查"]
     module["模块文档检查"]
-    issue["问题文档检查"]
-    requirement["需求文件检查"]
-    log["日志文件检查"]
     member["成员文档检查"]
     coverage["file.md 覆盖检查"]
     hint["大文件提示"]
@@ -30,16 +27,12 @@ flowchart TB
   expected --> design
   expected --> diagnosis
   expected --> module
-  expected --> issue
   expected --> member
   walk --> hint
   design --> coverage
   design --> report
   diagnosis --> report
   module --> report
-  issue --> report
-  requirement --> report
-  log --> report
   member --> report
   coverage --> report
   hint --> report
@@ -53,7 +46,6 @@ flowchart LR
   B -- 设计文档 --> C[design.js]
   B -- 诊断/计划 --> D[diagnosis.js / plan.js]
   B -- 模块 --> E[module.js]
-  B -- 问题 --> F[issue.js]
   B -- 成员 --> H[member.js]
   B -- 其他 --> G[非法文档]
 ```
@@ -88,7 +80,6 @@ export interface DocumentCheckSummary {
   missing: number
   diagnostics: number
   modules: number
-  issues: number
 }
 ```
 ## 诊断
@@ -104,4 +95,4 @@ export interface DocumentDiagnostic {
 ```
 # 子模块
 ## 0002
-诊断与计划校验：诊断码、计划编码、模块索引和问题文件的确定性检查。
+诊断与计划校验：诊断码、计划编码与模块索引的确定性检查。

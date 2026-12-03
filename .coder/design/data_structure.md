@@ -1,6 +1,6 @@
 # 数据结构
 
-只记录跨模块传递的关键结构：诊断、诊断码、计划条目、模块条目、问题条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
+只记录跨模块传递的关键结构：诊断、诊断码、计划条目、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
 
 ## 诊断
 
@@ -133,145 +133,6 @@ export interface ModuleDoc {
 }
 ```
 
-## 问题条目
-
-问题文件放在 `issues/open/` 或 `issues/close/` 下，状态由文件夹决定；没有索引文件。
-
-```ts
-export type IssueStatus = '开启' | '关闭'
-
-export interface IssueProgress {
-  line: number
-  /** 进度通配；无效时为 null */
-  scope: string | null
-  /** 进度说明 */
-  text: string
-  /** 通配命中的项目文件数；未检查时为 null */
-  matches: number | null
-}
-
-export interface IssueEntry {
-  /** 展示用文档路径，例如 .coder/issues/open/issue-0001.md */
-  doc: string
-  /** 第一个段落的行号 */
-  line: number
-  /** 文件名里的 4 位编码 */
-  code: string
-  /** 所在文件夹决定的状态 */
-  status: IssueStatus
-  /** 开启问题的当前进度；关闭的问题为 null */
-  progress: IssueProgress | null
-  /** 关闭问题的关闭原因；开启的问题为 null */
-  reason: string | null
-}
-
-export interface IssueReport {
-  open: IssueEntry[]
-  close: IssueEntry[]
-  /** 两类问题的汇总，供 list 展示 */
-  all: { code: string, path: string, status: IssueStatus }[]
-}
-```
-
-## 需求条目
-
-需求放在 `requirements/` 的六个状态目录下，一个需求一个文件；状态由目录决定，没有索引文件。
-
-```ts
-export type RequirementStatus = '登记' | '接受-待开发' | '开发中' | '本版本已完成' | '历史已完成' | '丢弃'
-
-export interface RequirementProgress {
-  line: number
-  /** 进度通配；无效时为 null */
-  scope: string | null
-  /** 进度说明 */
-  text: string
-  /** 通配命中的项目文件数；未检查时为 null */
-  matches: number | null
-}
-
-export interface RequirementEntry {
-  /** 展示用文档路径，例如 .coder/requirements/登记/requirement-0001.md */
-  doc: string
-  /** 第一个段落的行号 */
-  line: number
-  /** 文件名里的 4 位编码 */
-  code: string
-  /** 所在目录决定的状态 */
-  status: RequirementStatus
-  /** 状态目录名 */
-  folder: string
-  /** 状态在报告里的分组键 */
-  key: string
-  /** 验收标准条目数 */
-  criteria: number
-  /** 还没结束的需求的当前进度；其他状态为 null */
-  progress: RequirementProgress | null
-  /** 完成说明或丢弃原因；还没结束的需求为 null */
-  conclusion: string | null
-}
-
-export interface RequirementReport {
-  registered: RequirementEntry[]
-  accepted: RequirementEntry[]
-  developing: RequirementEntry[]
-  current: RequirementEntry[]
-  history: RequirementEntry[]
-  discarded: RequirementEntry[]
-  /** 六个状态的汇总，供 list 展示 */
-  all: RequirementEntry[]
-}
-```
-
-## 日志条目
-
-日志放在 `logs/audit/`、`logs/update/`、`logs/usage/`、`logs/research/` 与 `logs/work/` 下，一个条目一个文件；文件名是日期序号，类别由目录决定，没有索引文件。
-
-```ts
-export type LogKind = 'audit' | 'update' | 'usage' | 'research' | 'work'
-
-export interface LogEntry {
-  /** 展示用文档路径，例如 .coder/logs/audit/2026-11-28-001.md */
-  doc: string
-  /** 标题行号 */
-  line: number
-  /** 所在目录决定的类别 */
-  kind: LogKind
-  /** 文件名里的日期，YYYY-MM-DD */
-  date: string
-  /** 文件名里的三位序号 */
-  sequence: string
-  /** 更新日志的版本；其他类别为 null */
-  version: string | null
-  /** 审计范围；其他类别为 null */
-  scope: string | null
-  /** 审计结论；其他类别为 null */
-  conclusion: string | null
-  /** 使用场景；其他类别为 null */
-  scenario: string | null
-  /** 使用反馈；其他类别为 null */
-  feedback: string | null
-  /** 竞品调研的竞品；其他类别为 null */
-  competitor: string | null
-  /** 工作日志的工作内容；其他类别为 null */
-  work: string | null
-  /** 工作日志的工作结论；其他类别为 null */
-  workConclusion: string | null
-  /** 更新内容的编号条目数 */
-  items: number
-}
-
-export interface LogReport {
-  audit: LogEntry[]
-  update: LogEntry[]
-  usage: LogEntry[]
-  research: LogEntry[]
-  work: LogEntry[]
-  /** 五类日志的汇总，供 list 展示 */
-  all: LogEntry[]
-}
-```
-
 ## 提示
 
 `list` 的提示分两类：超过阈值的源码文件（阈值来自可选的 `.coder/manifest.json`，默认 20KB），以及 file.md 里没有命中任何项目文件的通配。提示不进入诊断，也不影响 `ok`。
@@ -323,12 +184,6 @@ export type DocumentKind =
   | 'plan-todo-archived'
   | 'plan-goal'
   | 'plan-goal-archived'
-  | 'issue-open'
-  | 'issue-close'
-  | 'requirement'
-  | 'log-audit'
-  | 'log-update'
-  | 'log-usage'
   | 'members-all'
   | 'members-flow'
   | 'lock'
@@ -376,38 +231,6 @@ export interface Summary {
   modules: number
   /** 存在的模块详情数 */
   moduleFiles: number
-  /** 问题文件数 */
-  issues: number
-  /** 进行中问题数 */
-  openIssues: number
-  /** 已关闭问题数 */
-  closedIssues: number
-  /** 需求文件数 */
-  requirements: number
-  /** 登记中的需求数 */
-  registeredRequirements: number
-  /** 已接受待开发的需求数 */
-  acceptedRequirements: number
-  /** 开发中的需求数 */
-  developingRequirements: number
-  /** 本版本已完成的需求数 */
-  currentRequirements: number
-  /** 历史已完成的需求数 */
-  historyRequirements: number
-  /** 已丢弃的需求数 */
-  discardedRequirements: number
-  /** 日志条目数 */
-  logs: number
-  /** 审计日志数 */
-  auditLogs: number
-  /** 产品更新日志数 */
-  updateLogs: number
-  /** 使用报告日志数 */
-  usageLogs: number
-  /** 竞品调研日志数 */
-  researchLogs: number
-  /** 工作日志数 */
-  workLogs: number
   /** 提示数 */
   hints: number
   /** .coder/lock.md 是否存在 */
@@ -436,12 +259,6 @@ export interface Report {
   modules: ModuleEntry[]
   /** 存在的模块详情 */
   moduleDocs: ModuleDoc[]
-  /** 问题文件 */
-  issues: IssueReport
-  /** 需求文件 */
-  requirements: RequirementReport
-  /** 日期序号日志 */
-  logs: LogReport
   /** 大文件与空通配的提示 */
   hints: Hint[]
   /** 生效的 manifest 配置 */
@@ -456,7 +273,7 @@ export interface Report {
 
 ## 渲染
 
-渲染接收七份预期文档、存在的模块详情与存在的成员文档的正文；计划条目与问题文件不渲染。输出页面路径、字节数和当前的检查状态。
+渲染接收七份预期文档、存在的模块详情与存在的成员文档的正文；计划条目不渲染。输出页面路径、字节数和当前的检查状态。
 
 ```ts
 export interface RenderDocument {

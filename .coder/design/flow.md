@@ -73,48 +73,6 @@ flowchart TD
   F -- 是 --> H[写入 modules / moduleDocs]
 ```
 
-## 检查问题文件
-问题文件都是可选的；存在时按所在文件夹校验状态、段落顺序、当前进度与关闭原因，并检查同一编码是否同时出现在 open/ 与 close/。
-
-```mermaid
-flowchart TD
-  A[读取 issues/open 与 issues/close] --> B{文件存在?}
-  B -- 否 --> C[跳过]
-  B -- 是 --> D[按文件夹确定状态]
-  D --> E[校验段落、当前进度与关闭原因]
-  E --> F{同一编码同时在两边?}
-  F -- 是 --> G[报 issue.status.conflict]
-  F -- 否 --> H[写入 issues]
-```
-
-## 检查需求文件
-需求文件都是可选的；存在时按所在目录确定状态，校验段落顺序、验收标准编号与结尾段落（当前进度、完成说明或丢弃原因），并检查同一编码是否同时出现在两个状态目录。
-
-```mermaid
-flowchart TD
-  A[读取 requirements 下的六个状态目录] --> B{文件存在?}
-  B -- 否 --> C[跳过]
-  B -- 是 --> D[按目录确定状态]
-  D --> E[校验段落、验收标准编号与结尾段落]
-  E --> F{同一编码出现在多个目录?}
-  F -- 是 --> G[报 requirement.status.conflict]
-  F -- 否 --> H[写入 requirements]
-```
-
-## 检查日志文件
-日志都是可选的；存在时校验文件名里的日期与序号、同一天序号是否从 001 连续、标题是否与文件名一致、固定字段与更新内容的编号条目，再按类别写入 logs。五类目录是 audit、update、usage、research 与 work。
-
-```mermaid
-flowchart TD
-  A[读取 logs/audit、logs/update、logs/usage、logs/research、logs/work] --> B{文件存在?}
-  B -- 否 --> C[跳过]
-  B -- 是 --> D[校验日期与三位序号]
-  D --> E[同一天序号从 001 连续?]
-  E -- 否 --> F[报 log.sequence.gap]
-  E -- 是 --> G[校验标题、字段与更新内容条目]
-  G --> H[写入 logs]
-```
-
 ## 提示大文件拆分
 list 读取可选的 .coder/manifest.json 取阈值（默认 20KB），只统计源码扩展名并跳过依赖与产物目录；超过阈值的文件写入提示段，不改变 ok。
 
@@ -145,19 +103,6 @@ flowchart TD
   F -- 否 --> H[跳过 flow.md]
 ```
 
-## 创建问题
-create_issue 取两个问题文件夹里的最大编码加一，按状态写入 open/ 或 close/ 下的问题文件；上锁时拒绝写入。
-
-```mermaid
-flowchart TD
-  A[create_issue 调用] --> B{已上锁?}
-  B -- 是 --> C[拒绝]
-  B -- 否 --> D[收集已用编码]
-  D --> E[生成详情并自检]
-  E --> F[写 open/ 或 close/ 下的问题文件]
-  F --> H[返回编码]
-```
-
 ## 加载插件
 ```mermaid
 flowchart TD
@@ -165,7 +110,6 @@ flowchart TD
   B --> C[注册 list / render]
   B --> D[注册 lock / unlock]
   B --> E[注册 update]
-  B --> F[注册 create_issue]
 ```
 ## 检查数据结构
 按 `##` 分段检查 data_structure.md 的 ts 围栏和 interface 声明。
@@ -210,11 +154,11 @@ flowchart TD
   G -- 调整 --> I[checkpoint + 按 branch 新建分支 + 提交]
 ```
 ## 渲染文档
-把七份预期文档、存在的计划条目、存在的模块详情和存在的成员文档渲染成一个 HTML 页面。
+把七份预期文档、存在的模块详情和存在的成员文档渲染成一个 HTML 页面。
 
 ```mermaid
 flowchart LR
-  A[render 调用] --> B[读取 .coder/design、diagnosis 与 plan]
+  A[render 调用] --> B[读取 .coder/design 与 diagnosis]
   B --> C[读取存在的模块详情与成员文档]
   C --> D[汇总诊断]
   D --> E[生成 HTML]

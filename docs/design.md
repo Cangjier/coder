@@ -2,7 +2,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 # DESIGN
 
-设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；计划条目在 `.coder/plan/todo/`、`.coder/plan/todo/archived/`、`.coder/plan/goal/` 和 `.coder/plan/goal/archived/` 下，一项一个文件，文件名就是编码；问题文件在 `.coder/issues/open/` 与 `.coder/issues/close/` 下，一个问题一个 `issue-NNNN.md`，状态由所在文件夹决定；`.coder/manifest.json` 是可选的配置；成员文档在 `.coder/members/` 下，包括可选的 `all.md` 和 `flow.md`。
+设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；计划条目在 `.coder/plan/todo/`、`.coder/plan/todo/archived/`、`.coder/plan/goal/` 和 `.coder/plan/goal/archived/` 下，一项一个文件，文件名就是编码；`.coder/manifest.json` 是可选的配置；成员文档在 `.coder/members/` 下，包括可选的 `all.md` 和 `flow.md`。
 
 ## file.md
 
@@ -201,190 +201,6 @@ console.log({ recorded, current })
 - `list` 检查文件名与编码、字段顺序与重复、编号、句式、进度里的文件通配和关联 ToDo 格式；任务是否真的完成、进度描述是否属实无法机械判断。
 - 归档时用 `update` 写入 `archived/` 下的新文件，再用 `{ "target": "...", "delete": true }` 删除 active 文件。
 
-## issues/open/issue-NNNN.md 与 issues/close/issue-NNNN.md
-
-问题文件记录当前框架在实施过程中发现的问题：实现某个需求或运行某个工具时，框架本身暴露出的缺陷、缺口或需要调整的约定。它不是需求清单，也不是通用的用户工单；一条问题应当能指向实施过程中实际遇到的障碍。一个问题一个文件，状态由所在文件夹决定：开启的问题放 `issues/open/`，关闭的问题放 `issues/close/`。
-
-开启的问题文件：
-
-```md
-# 问题
-列表漏报了 flow.md 的格式问题。
-
-# 复现
-1. 把 flow.md 的 mermaid 代码块删掉。
-2. 运行 list。
-
-# 建议
-补上 flow.scenario.no-diagram。
-
-# 提交源
-用户
-
-# 当前进度
-[src/**] 当前进度为 正在补检查。
-```
-
-关闭的问题文件用 `# 关闭原因` 代替 `# 当前进度`：
-
-```md
-# 问题
-列表漏报了 flow.md 的格式问题。
-
-# 提交源
-用户
-
-# 关闭原因
-已补上检查并验证。
-```
-
-- 一个问题一个文件，文件名是 `issue-NNNN.md`，编码固定 4 位数字。
-- 状态由文件夹决定：`issues/open/` 表示开启，`issues/close/` 表示关闭；文件里不写 `# 状态`，出现会报 `issue.status.removed`。
-- 段落顺序固定为 `问题 → 复现 → 建议 → 提交源 → 当前进度 / 关闭原因`；`# 问题` 与 `# 提交源` 必填，`# 复现`、`# 建议` 可选，也接受 `# 复现（可选）`、`# 建议（可选）`。
-- 开启的问题必须有一个 `# 当前进度` 段落，只写一行 `[文件路径通配] 当前进度为 ...`；通配必须合法并至少命中一个项目文件。
-- 关闭的问题必须有一个 `# 关闭原因` 段落，至少一行非空原因，说明问题如何被解决或为什么不再处理。
-- 每个存在的段落至少一行正文；第一个标题之前不能有正文；只用 `#` 写段落。
-- 同一个编码不能同时出现在 `open/` 与 `close/`，否则报 `issue.status.conflict`。
-- 两个目录都可以不存在：没有问题时 `list` 不报缺失；目录下不符合 `issue-NNNN.md` 命名的文件是非法文档。
-- `create_issue` 用于在实施过程中登记问题，按两个文件夹里的最大编码加一创建问题文件。
-
-## requirements/<状态>/requirement-NNNN.md
-
-需求放在六个状态目录里，目录就是状态：
-
-```md
-.coder/requirements/登记/requirement-0001.md
-.coder/requirements/接受-待开发/requirement-0001.md
-.coder/requirements/开发中/requirement-0001.md
-.coder/requirements/本版本已完成/requirement-0001.md
-.coder/requirements/历史已完成/requirement-0001.md
-.coder/requirements/丢弃/requirement-0001.md
-```
-
-一个需求一个文件，文件名是 `requirement-NNNN.md`，数字部分固定 4 位。还没结束的需求：
-
-```md
-# 需求
-支持需求登记与状态流转。
-
-# 背景
-现在需求散落在对话里。
-
-# 验收标准
-
-1. 能在登记目录创建需求。
-2. 能按文件夹区分状态。
-
-# 提交源
-用户
-
-# 当前进度
-[src/**] 当前进度为 已登记，等待处理。
-```
-
-本版本已完成与历史已完成的需求把 `# 当前进度` 换成 `# 完成说明`，丢弃的需求换成 `# 丢弃原因`：
-
-```md
-# 完成说明
-已实现并验证。
-```
-
-- `# 需求`、`# 验收标准`、`# 提交源` 和结尾段落必填；`# 背景` 可选。
-- 段落顺序固定为 `需求 → 背景 → 验收标准 → 提交源 → 当前进度 / 完成说明 / 丢弃原因`。
-- 状态由目录决定，文件里写 `# 状态` 报 `requirement.status.removed`。
-- `# 验收标准` 下面用 `1. ...` 连续编号，至少一条。
-- 还没有结束的需求（登记、接受-待开发、开发中）在 `# 当前进度` 下只写一行 `[文件通配] 当前进度为 ...`。
-- 六个目录都是可选的：没有需求文件不报缺失；同一个编码不能同时出现在两个状态目录里，否则报 `requirement.status.conflict`。
-- 状态流转就是移动文件：用 `update` 在目标状态目录写入新文件，再删除旧目录里的文件，编号不变。
-- `render` 不渲染需求。
-
-`create_requirement` 在某个状态目录创建需求，默认 `登记/`；编号取六个目录里的最大值加一。
-
-## logs/audit、logs/update、logs/usage、logs/research 与 logs/work
-
-日志记录项目运行过程中的五类事实，一个条目一个文件，目录决定类别：
-
-```md
-.coder/logs/audit/2026-11-28-001.md     审计日志
-.coder/logs/update/2026-11-28-001.md    产品更新日志
-.coder/logs/usage/2026-11-28-001.md     使用报告日志
-.coder/logs/research/2026-11-28-001.md  竞品调研日志
-.coder/logs/work/2026-11-28-001.md      工作日志
-```
-
-审计日志记录一次审计的范围与结论：
-
-```md
-# 2026-11-28-001
-
-审计范围：src/**
-
-审计结论：格式与覆盖检查通过
-
-说明：本轮没有发现遗漏。
-```
-
-产品更新日志记录一次产品发布，更新内容写成连续编号条目：
-
-```md
-# 2026-11-28-001
-
-版本：0.1.0
-
-更新内容：
-
-1. 增加日志目录与检查。
-2. 更新设计文档。
-```
-
-使用报告日志记录业务对产品实际使用的反馈：
-
-```md
-# 2026-11-28-001
-
-使用场景：业务录入
-
-使用反馈：字段太多，希望合并。
-
-说明：下个版本评估。
-```
-
-竞品调研日志记录一次竞品调研的对象与结论：
-
-```md
-# 2026-11-28-001
-
-竞品：同类产品甲
-
-调研结论：字段更少，导入更快。
-
-说明：可在下个版本参考。
-```
-
-工作日志记录一次具体工作的内容与结论：
-
-```md
-# 2026-11-28-001
-
-工作内容：实现日志目录校验
-
-工作结论：五类日志都已覆盖。
-
-说明：无。
-```
-
-- 文件名是 `YYYY-MM-DD-NNN.md`：日期必须真实存在，序号是三位数字；同一目录同一天的序号从 `001` 开始连续，缺号报 `log.sequence.gap`。
-- 文件里只有一个一级标题，写成 `# YYYY-MM-DD-NNN` 并与文件名一致；标题缺失、格式不符、出现额外标题或标题前有正文都会报错。
-- 字段写成普通行 `字段：值`，顺序固定且不能重复：
-  - 审计日志：`审计范围`、`审计结论`，可选 `说明`；
-  - 产品更新日志：`版本`、`更新内容`，可选 `说明`；
-  - 使用报告日志：`使用场景`、`使用反馈`，可选 `说明`；
-  - 竞品调研日志：`竞品`、`调研结论`，可选 `说明`；
-  - 工作日志：`工作内容`、`工作结论`，可选 `说明`。
-- 必填字段不能为空；`更新内容` 的值必须写成后续的 `N. ...` 条目，从 `1.` 开始连续，至少一条。
-- 五类日志都是可选的：没有日志文件不报缺失；`logs/` 下不符合命名规则的文件是非法文档。
-- `render` 不渲染日志。
-
 ## manifest.json
 
 `.coder/manifest.json` 是可选配置，空文件等同默认值。目前只支持一个键：
@@ -440,7 +256,7 @@ console.log({ recorded, current })
 
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`issues/open/issue-NNNN.md`、`issues/close/issue-NNNN.md`、`design/module-NNNN.md`、`members/all.md`、`members/flow.md`、`manifest.json` 与计划条目文件是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。`plan/todo/T####.md`、`plan/todo/archived/T####.md`、`plan/goal/G####.md` 和 `plan/goal/archived/G####.md` 会检查文件名与标题编码、字段顺序、编号、完成预期句式、当前进度和关联 ToDo，并检查同一个编码是否同时留在 active 与 archived。问题文件会检查文件名编码、段落顺序、当前进度和关闭原因，并检查同一个编码是否同时出现在 open/ 与 close/。需求文件会检查所在状态目录、段落顺序、验收标准编号、当前进度或完成说明/丢弃原因，并检查同一个编码是否同时出现在两个状态目录。日志文件会检查文件名里的日期与三位序号、同一天序号是否连续、标题是否与文件名一致、字段顺序与必填，以及更新内容是否为连续编号条目。成员文档会检查 `all.md` 的主对话、`# 成员N` 编号与字段（含成员的备注），以及 `flow.md` 的场景和 Mermaid 图。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`、`plans`、`issues`、`requirements` 与 `logs`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md`、`members/all.md`、`members/flow.md`、`manifest.json` 与计划条目文件是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。`plan/todo/T####.md`、`plan/todo/archived/T####.md`、`plan/goal/G####.md` 和 `plan/goal/archived/G####.md` 会检查文件名与标题编码、字段顺序、编号、完成预期句式、当前进度和关联 ToDo，并检查同一个编码是否同时留在 active 与 archived。成员文档会检查 `all.md` 的主对话、`# 成员N` 编号与字段（含成员的备注），以及 `flow.md` 的场景和 Mermaid 图。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents` 与 `plans`。
 
 ### 预期文档
 
@@ -454,7 +270,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 | `.coder/diagnosis/error.md` | E 开头的错误诊断码 |
 | `.coder/diagnosis/warn.md` | W 开头的警告诊断码 |
 
-`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。计划条目文件不是预期文档：`.coder/plan/todo/T####.md`、`.coder/plan/todo/archived/T####.md`、`.coder/plan/goal/G####.md` 和 `.coder/plan/goal/archived/G####.md` 属于可选白名单，存在时检查、不存在不报缺失；`plan/` 下不符合这些路径形式的文件是非法文档。`.coder/issues/open/issue-NNNN.md`、`.coder/issues/close/issue-NNNN.md`、`.coder/requirements/登记/requirement-NNNN.md`、`.coder/requirements/接受-待开发/requirement-NNNN.md`、`.coder/requirements/开发中/requirement-NNNN.md`、`.coder/requirements/本版本已完成/requirement-NNNN.md`、`.coder/requirements/历史已完成/requirement-NNNN.md`、`.coder/requirements/丢弃/requirement-NNNN.md`、`.coder/logs/audit/YYYY-MM-DD-NNN.md`、`.coder/logs/update/YYYY-MM-DD-NNN.md`、`.coder/logs/usage/YYYY-MM-DD-NNN.md`、`.coder/logs/research/YYYY-MM-DD-NNN.md`、`.coder/logs/work/YYYY-MM-DD-NNN.md`、`.coder/design/module-NNNN.md`、`.coder/members/all.md`、`.coder/members/flow.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
+`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。计划条目文件不是预期文档：`.coder/plan/todo/T####.md`、`.coder/plan/todo/archived/T####.md`、`.coder/plan/goal/G####.md` 和 `.coder/plan/goal/archived/G####.md` 属于可选白名单，存在时检查、不存在不报缺失；`plan/` 下不符合这些路径形式的文件是非法文档。`.coder/design/module-NNNN.md`、`.coder/members/all.md`、`.coder/members/flow.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
 ### 格式约定
 
@@ -542,51 +358,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - 字段之间空一行，Markdown 才会逐行显示。
 - 没有计划文件时不报缺失；`plan/` 目录下不符合命名规则的文件是非法文档。
 
-#### issues/open/issue-NNNN.md 与 issues/close/issue-NNNN.md
-
-- 一个问题一个文件，文件名是 `issue-\d{4}.md`，数字部分固定 4 位；`issues/open/` 与 `issues/close/` 之外的问题文件不在白名单里。
-- 状态由文件夹决定；文件里写 `# 状态` 报 `issue.status.removed`。
-- 开启的问题只允许 `问题 / 复现 / 建议 / 提交源 / 当前进度`，关闭的问题只允许 `问题 / 复现 / 建议 / 提交源 / 关闭原因`，顺序固定；其他段落报 `issue.section.unknown`，重复报 `issue.section.duplicate`，顺序错误报 `issue.section.order`。
-- `# 问题`、`# 提交源` 和最后一个段落（`# 当前进度` 或 `# 关闭原因`）必填，缺少报 `issue.section.missing`；`# 复现`、`# 建议` 可省略。
-- 每个存在的段落至少一行非空正文，否则报 `issue.section.empty`；只用 `#` 写段落，`##` 等标题报 `issue.heading.level`。
-- 开启问题的 `# 当前进度` 只写一行 `[文件通配] 当前进度为 ...`：格式错误报 `issue.progress.format`，多行报 `issue.progress.lines`，通配非法报 `issue.progress.glob`，通配没有命中项目文件报 `issue.progress.no-match`。
-- 关闭问题的 `# 关闭原因` 至少一行非空正文；空段落报 `issue.section.empty`。
-- 第一个标题之前不能有正文，否则报 `issue.preamble`；空文件报 `issue.empty`。
-- 同一个编码同时出现在 `open/` 与 `close/` 报 `issue.status.conflict`。
-
-#### requirements/登记/requirement-NNNN.md 等六个状态目录
-
-- 一个需求一个文件，文件名是 `requirement-\d{4}.md`，数字部分固定 4 位；只有 `requirements/登记/`、`requirements/接受-待开发/`、`requirements/开发中/`、`requirements/本版本已完成/`、`requirements/历史已完成/`、`requirements/丢弃/` 六个目录在白名单里，其他目录或文件名是非法文档。
-- 状态由目录决定；文件里写 `# 状态` 报 `requirement.status.removed`。
-- 允许的段落与顺序：
-  - 登记 / 接受-待开发 / 开发中：`需求 / 背景 / 验收标准 / 提交源 / 当前进度`；
-  - 本版本已完成 / 历史已完成：`需求 / 背景 / 验收标准 / 提交源 / 完成说明`；
-  - 丢弃：`需求 / 背景 / 验收标准 / 提交源 / 丢弃原因`。
-- `# 需求`、`# 验收标准`、`# 提交源` 和结尾段落必填，缺少报 `requirement.section.missing`；`# 背景` 可省略，也可以写成 `# 背景（可选）`。
-- 未知段落报 `requirement.section.unknown`，重复报 `requirement.section.duplicate`，顺序错误报 `requirement.section.order`，空段落报 `requirement.section.empty`；`##` 等标题报 `requirement.heading.level`。
-- `# 验收标准` 只接受 `N. 内容` 编号条目，从 `1.` 开始连续；格式错误报 `requirement.criteria.format`，跳号报 `requirement.criteria.number`，一条都没有报 `requirement.criteria.empty`。
-- 还没结束的需求，`# 当前进度` 只写一行 `[文件通配] 当前进度为 ...`：格式错误报 `requirement.progress.format`，多行报 `requirement.progress.lines`，通配非法报 `requirement.progress.glob`，通配没有命中项目文件报 `requirement.progress.no-match`。
-- `# 完成说明` 与 `# 丢弃原因` 至少一行非空正文，空段落报 `requirement.section.empty`。
-- 第一个标题之前不能有正文，否则报 `requirement.preamble`；空文件报 `requirement.empty`。
-- 同一个编码同时出现在两个状态目录报 `requirement.status.conflict`。
-
-#### logs/audit/YYYY-MM-DD-NNN.md、logs/update/YYYY-MM-DD-NNN.md、logs/usage/YYYY-MM-DD-NNN.md、logs/research/YYYY-MM-DD-NNN.md 与 logs/work/YYYY-MM-DD-NNN.md
-
-- 一个条目一个文件，文件名是 `YYYY-MM-DD-NNN.md`，日期必须是真实存在的日历日期，序号固定三位数字；`logs/`、`logs/audit/`、`logs/update/`、`logs/usage/`、`logs/research/`、`logs/work/` 之外的文件不在白名单里。
-- 同一目录同一天的序号必须从 `001` 开始连续；缺号报 `log.sequence.gap`，`000` 报 `log.file.sequence`。
-- 文件里只有一个一级标题，写成 `# YYYY-MM-DD-NNN` 并与文件名一致；没有标题报 `log.title.missing`，不一致报 `log.title.format`，额外标题报 `log.heading.extra`。
-- 第一个标题之前不能有正文，否则报 `log.preamble`；空文件报 `log.empty`。
-- 字段顺序固定且不能重复：
-  - 审计日志：`审计范围`、`审计结论`，可选 `说明`；
-  - 产品更新日志：`版本`、`更新内容`，可选 `说明`；
-  - 使用报告日志：`使用场景`、`使用反馈`，可选 `说明`；
-  - 竞品调研日志：`竞品`、`调研结论`，可选 `说明`；
-  - 工作日志：`工作内容`、`工作结论`，可选 `说明`。
-- 必填字段缺失报 `log.field.missing`，顺序错误报 `log.field.order`，重复报 `log.field.multiple`，未知字段报 `log.field.unexpected`，值为空报 `log.field.empty`。
-- `更新内容` 的值必须写成后续的 `N. ...` 条目，不能写在同一行（否则报 `log.field.inline`）；条目至少一条（否则报 `log.item.missing`），从 `1.` 开始连续（否则报 `log.item.number`），条目内容不能为空（否则报 `log.item.empty`）。
-- 正文只允许字段行和编号条目，其他行报 `log.body`。
-- 日志之间按类别与日期独立编号，不同类别、不同日期的序号互不影响。
-
 #### manifest.json
 
 - 文件可选；不存在或为空时使用默认配置。
@@ -617,15 +388,12 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 `list` 返回一份结构化结果，并在 `text` 中给出可直接阅读的汇总：
 
 - `documents`：`.coder/` 下发现的全部文档，状态为 `expected`、`optional`、`illegal`、`missing` 或 `lock`。
-- `illegal` / `missing`：非法文档与缺失文档的路径清单；`lock.md` 不在其中，可选的模块详情、问题文档与成员文档也不计入缺失。
+- `illegal` / `missing`：非法文档与缺失文档的路径清单；`lock.md` 不在其中，可选的模块详情与成员文档也不计入缺失。
 - `lock`：`present`、`declarationValid`、`hash`、`hashMatches`、`currentHash`、`authorizationLength`；未上锁时为 `null`。
 - `summary.locked`：是否存在 `lock.md`。
 - `modules`：`modules.md` 里解析出的模块索引，包含 `code`、`line`、`description`。
 - `moduleDocs`：存在的模块详情，包含 `code`、`path`、`submodules`。
-- `issues`：`open`、`close` 两组问题文件，`all` 是两组的汇总（`code`、`path`、`status`）。
-- `requirements`：`registered`、`accepted`、`developing`、`current`、`history`、`discarded` 六组需求条目，`all` 是六组的汇总（`code`、`status`、`criteria`）。
-- `logs`：`audit`、`update`、`usage`、`research`、`work` 五组日志条目，`all` 是五组的汇总（`kind`、`date`、`sequence`）。
-- `summary.modules` / `summary.moduleFiles` / `summary.issues` / `summary.openIssues` / `summary.closedIssues` / `summary.logs` / `summary.auditLogs` / `summary.updateLogs` / `summary.usageLogs` / `summary.researchLogs` / `summary.workLogs` / `summary.requirements` / `summary.registeredRequirements` / `summary.acceptedRequirements` / `summary.developingRequirements` / `summary.currentRequirements` / `summary.historyRequirements` / `summary.discardedRequirements`：模块、模块详情、问题、日志与需求数量。
+- `summary.modules` / `summary.moduleFiles`：模块与模块详情数量。
 - `summary.optional`：存在的可选文档数量。
 - `text`：只打印各类数量，不罗列全部文档路径；非法与缺失文档的路径单独列出。
 - `diagnostics`：每条诊断包含 `doc`、`line`（能定位时）、`rule` 与 `message`。
@@ -639,12 +407,12 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 ## render
 
-`render` 把 `.coder/` 的七份预期文档、存在的模块详情和存在的成员文档渲染成一个 `design.html`；计划条目、问题文件、需求文件与日志文件不渲染。
+`render` 把 `.coder/` 的七份预期文档、存在的模块详情和存在的成员文档渲染成一个 `design.html`；计划条目不渲染。
 
 - 默认输出目录：`dist/.coder/`；文件名固定 `design.html`。
 - 调用参数 `out` 可以指定另一个输出目录。
 - 页面内嵌七份预期文档、`design/module-NNNN.md` 和存在的 `members/all.md` / `members/flow.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，成员文档渲染为 Markdown，diagnosis/error.md 与 warn.md 渲染为 Markdown 诊断码目录，左侧是目录。
-- 问题文件、计划条目文件、需求文件与日志文件不进入渲染页面；成员文档存在时进入页面，不存在时页面不显示空区块。
+- 计划条目文件不进入渲染页面；成员文档存在时进入页面，不存在时页面不显示空区块。
 - 页面不显示额外的状态或提示文案。
 - 页面在服务端预置全部被渲染文档的源码；脚本不可用时保留源码作为正文，脚本可用时升级为树表格 / Markdown / Mermaid。
 - Markdown 由 marked 渲染，Mermaid 图由 mermaid 渲染，两者从 jsDelivr 加载。
@@ -705,49 +473,3 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `supplement`：在当前分支提交目标文件（含删除）与 lock.md。
 - `adjustment`：先把当前工作区提交为 checkpoint，按传入的 `branch` 新建分支，再替换、删除、更新 hash 并提交。
 - 不 push；不做复杂回滚，git 和 dsh 的 fs 沙盒是保底。
-
-## create_issue
-
-`create_issue` 在实施过程中登记当前框架发现的问题。
-
-输入：
-
-- `problem`（必填）：`# 问题` 的正文。
-- `source`（必填）：`# 提交源`，记录发现问题的工具、文档或实施步骤。
-- `status`：`开启` 或 `关闭`，默认 `开启`。
-- `reproduce` / `suggestion`（可选）：写入 `# 复现` / `# 建议`。
-- `scope`（可选）：开启问题的 `# 当前进度` 行里的文件路径通配，默认 `**`。
-- `progress`（可选）：开启问题的进度说明，默认「已登记，等待处理。」。
-- `closeReason`（可选）：关闭问题的 `# 关闭原因`，默认「已关闭。」。
-
-行为：
-
-- 扫描 `.coder/issues/open/` 与 `.coder/issues/close/` 下的 `issue-NNNN.md`，取已用编码最大值加一，从 `0001` 开始；编码固定 4 位。
-- `开启` 写 `.coder/issues/open/issue-NNNN.md`，`关闭` 写 `.coder/issues/close/issue-NNNN.md`；文件按固定段落生成，状态不进文件。
-- 生成的内容先自检，自检不过不落盘。
-- `.coder` 已上锁时拒绝写入：问题文件要么先 unlock，要么经 update 流程提交。
-- 不提交 git。
-
-## create_requirement
-
-`create_requirement` 登记一个新需求，默认写入 `登记/`。
-
-输入：
-
-- `requirement`（必填）：`# 需求` 的正文。
-- `source`（必填）：`# 提交源`，单行。
-- `status`（可选）：`登记`、`接受-待开发`、`开发中`、`本版本已完成`、`历史已完成`、`丢弃` 之一，默认 `登记`。
-- `background`（可选）：`# 背景`。
-- `acceptance`（必填）：验收标准数组，至少一条，写入 `# 验收标准` 的连续编号条目。
-- `scope`（可选）：还没结束的需求的当前进度文件通配，默认 `**`。
-- `progress`（可选）：当前进度说明，默认按状态取「已登记，等待处理。」「已接受，等待开发。」「正在开发。」。
-- `completion`（可选）：`# 完成说明`，默认「已完成。」，只用于本版本已完成与历史已完成。
-- `discardReason`（可选）：`# 丢弃原因`，默认「已丢弃。」，只用于丢弃。
-
-行为：
-
-- 扫描六个状态目录下的 `requirement-NNNN.md`，取已用编码最大值加一，从 `0001` 开始；编码固定 4 位。
-- 按状态生成固定的结尾段落；状态不进文件。
-- 生成的内容先自检，自检不过不落盘。
-- `.coder` 已上锁时拒绝写入：需求文件要么先 unlock，要么经 update 流程提交。
-- 不提交 git。

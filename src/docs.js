@@ -6,12 +6,12 @@
  * `docs/design.md` 的格式约定逐份诊断。
  *
  * 五份设计文档、两份诊断文档和计划条目文件的规则都以「确定性」为前提，可选
- * 的模块详情、问题文档与成员文档共用同一套检查；
+ * 的模块详情与成员文档共用同一套检查；
  * 所以只做能够机械判定的检查：标题路径是否合法、同一路径是否重复、说明是否
  * 为空、是否有反向表述、视角是否有图、场景是否有 mermaid 图、数据结构是否用
  * ts interface 表达、诊断码与作用范围是否合法、步骤格式与编号、文件通配范围
  * 是否命中、计划编码与字段顺序、编号条目和关联 ToDo 是否合法、模块索引与详情
- * 是否成对、问题文件夹与内容是否一致、成员名册的字段与成员流程的场景是否完整。
+ * 是否成对、成员名册的字段与成员流程的场景是否完整。
  * 判不了的（例如图是否真的描述了代码、任务是否真的完成）不猜，也不报。
  *
  * 文档目录、预期文档和格式规则都是固化的，不接受配置。
@@ -25,8 +25,6 @@ import path from 'node:path'
 import { validateArchitecture, validateData, validateFlow } from './design.js'
 import { DIAGNOSIS_DOCS, diagnosisSeverity, inspectDiagnosis } from './diagnosis.js'
 import { matchGlob } from './glob.js'
-import { inspectIssue, isIssueDoc, issueKindOf, issueNumber } from './issue.js'
-import { inspectLog, isLogDoc, logKindOf, logMetaOf } from './log.js'
 import { LOCK_DECLARATION, LOCK_RELATIVE, hashCoder, readLock } from './lock.js'
 import { analyzeMarkdown } from './markdown.js'
 import { inspectMembersAll, inspectMembersFlow, isMemberDoc, memberKindOf } from './member.js'
@@ -39,12 +37,6 @@ import {
   moduleNumber,
 } from './module.js'
 import { inspectPlan, planKindOf, planMetaOf } from './plan.js'
-import {
-  REQUIREMENT_STATUSES,
-  inspectRequirement,
-  isRequirementDoc,
-  requirementMetaOf,
-} from './requirement.js'
 
 export { analyzeMarkdown }
 
@@ -117,7 +109,7 @@ export class CoderError extends Error {
  * 目录里同名的 error.md / warn.md 被误认。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'log-work'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
  */
 export function kindOf(relative) {
   if (relative === 'diagnosis/error.md') return 'diagnosis-error'
@@ -126,11 +118,6 @@ export function kindOf(relative) {
   if (planKind !== null) return planKind
   const moduleKind = moduleKindOf(relative)
   if (moduleKind !== null) return moduleKind
-  const issueKind = issueKindOf(relative)
-  if (issueKind !== null) return issueKind
-  const logKind = logKindOf(relative)
-  if (logKind !== null) return logKind
-  if (isRequirementDoc(relative)) return 'requirement'
   const memberKind = memberKindOf(relative)
   if (memberKind !== null) return memberKind
   const base = path.posix.basename(relative).toLowerCase()
@@ -153,9 +140,6 @@ export function isOptionalDoc(relative) {
     relative === MANIFEST_DOC ||
     planKindOf(relative) !== null ||
     isOptionalModuleDoc(relative) ||
-    isIssueDoc(relative) ||
-    isRequirementDoc(relative) ||
-    isLogDoc(relative) ||
     isMemberDoc(relative)
   )
 }
@@ -440,7 +424,7 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'issue-open'|'issue-close'|'requirement'|'log-audit'|'log-update'|'log-usage'|'log-research'|'log-work'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'plan-todo'|'plan-todo-archived'|'plan-goal'|'plan-goal-archived'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
@@ -450,18 +434,6 @@ export function validateDocument(doc, text, kind, files) {
   }
   if (kind.startsWith('plan-')) {
     return inspectPlan(doc, text, kind).diagnostics
-  }
-  if (kind === 'requirement') {
-    const meta = requirementMetaOf(doc.slice(DOCS_DIR.length + 1).replaceAll('\\', '/'))
-    return meta === null ? [] : inspectRequirement(doc, text, meta, files).diagnostics
-  }
-  if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research' || kind === 'log-work') {
-    const meta = logMetaOf(doc.slice(DOCS_DIR.length + 1).replaceAll('\\', '/'))
-    return meta === null ? [] : inspectLog(doc, text, kind, meta).diagnostics
-  }
-  if (kind === 'issue-open' || kind === 'issue-close') {
-    const code = /issue-(\d{4})\.md$/.exec(doc)?.[1] ?? ''
-    return inspectIssue(doc, text, kind, code, files).diagnostics
   }
   if (kind === 'members-all') return inspectMembersAll(doc, text).diagnostics
   if (kind === 'members-flow') return inspectMembersFlow(doc, text).diagnostics
@@ -650,7 +622,7 @@ function formatReport(report) {
   const lines = [`Coder 文档检查：${report.docsRoot}`]
   if (!report.docsRootExists) lines.push(`（${DOCS_DIR}/ 不存在。）`)
   lines.push(
-    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜计划 ${report.summary.plans}｜模块 ${report.summary.modules}｜问题 ${report.summary.issues}｜需求 ${report.summary.requirements}｜日志 ${report.summary.logs}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}${report.summary.locked ? '｜已上锁' : ''}`,
+    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜计划 ${report.summary.plans}｜模块 ${report.summary.modules}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}${report.summary.locked ? '｜已上锁' : ''}`,
   )
   if (report.illegal.length > 0) {
     lines.push('')
@@ -740,9 +712,6 @@ export async function inspectDocs({ root }) {
   const plans = []
   const modules = []
   const moduleDocs = []
-  const issues = { open: [], close: [], all: [] }
-  const requirements = { registered: [], accepted: [], developing: [], current: [], history: [], discarded: [], all: [] }
-  const logs = { audit: [], update: [], usage: [], research: [], work: [], all: [] }
   let docsRootExists = false
   let discovered = []
   let projectFiles = null
@@ -873,25 +842,6 @@ export async function inspectDocs({ root }) {
       const result = inspectPlan(doc, text, kind, planMetaOf(relative)?.code ?? null)
       diagnostics.push(...result.diagnostics)
       plans.push(...result.entries)
-    } else if (kind === 'issue-open' || kind === 'issue-close') {
-      const code = issueNumber(relative) ?? ''
-      const result = inspectIssue(doc, text, kind, code, await ensureProjectFiles())
-      diagnostics.push(...result.diagnostics)
-      const entry = { ...result.entry, doc, path: doc, relative }
-      if (kind === 'issue-open') issues.open.push(entry)
-      else issues.close.push(entry)
-    } else if (kind === 'requirement') {
-      const meta = requirementMetaOf(relative)
-      const result = inspectRequirement(doc, text, meta, await ensureProjectFiles())
-      diagnostics.push(...result.diagnostics)
-      requirements[meta.key].push({ ...result.entry, path: doc, relative })
-    } else if (kind === 'log-audit' || kind === 'log-update' || kind === 'log-usage' || kind === 'log-research' || kind === 'log-work') {
-      const meta = logMetaOf(relative)
-      const result = inspectLog(doc, text, kind, meta)
-      diagnostics.push(...result.diagnostics)
-      if (result.entry !== null) {
-        logs[result.entry.kind].push({ ...result.entry, path: doc, relative })
-      }
     } else if (kind === 'modules') {
       const result = inspectModules(doc, text)
       diagnostics.push(...result.diagnostics)
@@ -936,63 +886,6 @@ export async function inspectDocs({ root }) {
 
   modules.sort((a, b) => a.line - b.line)
   moduleDocs.sort((a, b) => a.relative.localeCompare(b.relative))
-  issues.open.sort((a, b) => a.code.localeCompare(b.code))
-  issues.close.sort((a, b) => a.code.localeCompare(b.code))
-  issues.all = [
-    ...issues.open.map((entry) => ({ code: entry.code, path: entry.path, status: '开启' })),
-    ...issues.close.map((entry) => ({ code: entry.code, path: entry.path, status: '关闭' })),
-  ]
-
-  const requirementRank = new Map(REQUIREMENT_STATUSES.map((status, index) => [status.key, index]))
-  const requirementSort = (a, b) => a.code.localeCompare(b.code) || requirementRank.get(a.key) - requirementRank.get(b.key)
-  for (const status of REQUIREMENT_STATUSES) requirements[status.key].sort(requirementSort)
-  requirements.all = REQUIREMENT_STATUSES.flatMap((status) => requirements[status.key])
-  const requirementCodes = new Map()
-  for (const entry of requirements.all) {
-    const previous = requirementCodes.get(entry.code)
-    if (previous === undefined) {
-      requirementCodes.set(entry.code, entry)
-    } else if (previous.key !== entry.key) {
-      diagnostics.push(
-        diagnostic(
-          entry.doc,
-          entry.line,
-          'requirement.status.conflict',
-          `${entry.code} 同时出现在 ${previous.doc} 与 ${entry.doc}；一个需求只能放在一个状态目录里。`,
-        ),
-      )
-    }
-  }
-
-  const logSort = (a, b) => a.date.localeCompare(b.date) || a.sequence.localeCompare(b.sequence)
-  for (const kind of ['audit', 'update', 'usage', 'research', 'work']) {
-    logs[kind].sort(logSort)
-    const byDate = new Map()
-    for (const entry of logs[kind]) {
-      const group = byDate.get(entry.date) ?? []
-      group.push(entry)
-      byDate.set(entry.date, group)
-    }
-    for (const [date, group] of byDate) {
-      group.sort(logSort)
-      let expected = 1
-      for (const entry of group) {
-        const actual = Number(entry.sequence)
-        if (actual !== expected) {
-          diagnostics.push(
-            diagnostic(
-              entry.doc,
-              entry.line,
-              'log.sequence.gap',
-              `同一天（${date}）的序号必须从 001 开始连续；${entry.sequence} 之前缺少 ${String(expected).padStart(3, '0')}。`,
-            ),
-          )
-        }
-        expected = actual + 1
-      }
-    }
-    logs.all.push(...logs[kind])
-  }
 
   const indexedModules = new Map(modules.map((entry) => [entry.code, entry]))
   const moduleFiles = new Map(
@@ -1033,21 +926,6 @@ export async function inspectDocs({ root }) {
           ),
         )
       }
-    }
-  }
-
-  const openIssues = new Map(issues.open.map((entry) => [entry.code, entry]))
-  for (const entry of issues.close) {
-    const other = openIssues.get(entry.code)
-    if (other !== undefined) {
-      diagnostics.push(
-        diagnostic(
-          entry.doc,
-          entry.line,
-          'issue.status.conflict',
-          `${entry.code} 同时出现在 ${other.path} 与 ${entry.path}；一个问题只能放在 open/ 或 close/ 一个文件夹里。`,
-        ),
-      )
     }
   }
 
@@ -1134,22 +1012,6 @@ export async function inspectDocs({ root }) {
     plans: plans.length,
     modules: modules.length,
     moduleFiles: moduleDocs.length,
-    issues: issues.all.length,
-    openIssues: issues.open.length,
-    closedIssues: issues.close.length,
-    requirements: requirements.all.length,
-    registeredRequirements: requirements.registered.length,
-    acceptedRequirements: requirements.accepted.length,
-    developingRequirements: requirements.developing.length,
-    currentRequirements: requirements.current.length,
-    historyRequirements: requirements.history.length,
-    discardedRequirements: requirements.discarded.length,
-    logs: logs.all.length,
-    auditLogs: logs.audit.length,
-    updateLogs: logs.update.length,
-    usageLogs: logs.usage.length,
-    researchLogs: logs.research.length,
-    workLogs: logs.work.length,
     hints: hints.length,
     locked: lock !== null,
   }
@@ -1168,9 +1030,6 @@ export async function inspectDocs({ root }) {
     plans,
     modules,
     moduleDocs,
-    issues,
-    requirements,
-    logs,
     hints,
     manifest: { largeCodeFileBytes },
     lock,

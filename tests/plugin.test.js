@@ -138,7 +138,7 @@ describe('plugin wiring', () => {
   it('插件名与工具名符合设计', () => {
     assert.equal(pluginName, 'coder')
     const { tools } = mount()
-    assert.deepEqual([...tools.keys()], ['list', 'render', 'lock', 'unlock', 'update', 'create_issue', 'create_requirement'])
+    assert.deepEqual([...tools.keys()], ['list', 'render', 'lock', 'unlock', 'update'])
     const definition = tools.get('list')
     assert.equal(definition.name, 'list')
     assert.equal(definition.parameters.type, 'object')
@@ -152,31 +152,6 @@ describe('plugin wiring', () => {
     }
     const update = tools.get('update')
     assert.deepEqual(Object.keys(update.parameters.properties), ['root', 'updates', 'key', 'decision', 'review', 'branch'])
-    const createIssue = tools.get('create_issue')
-    assert.deepEqual(Object.keys(createIssue.parameters.properties), [
-      'root',
-      'problem',
-      'source',
-      'status',
-      'reproduce',
-      'suggestion',
-      'scope',
-      'progress',
-      'closeReason',
-    ])
-    const createRequirement = tools.get('create_requirement')
-    assert.deepEqual(Object.keys(createRequirement.parameters.properties), [
-      'root',
-      'requirement',
-      'source',
-      'status',
-      'background',
-      'acceptance',
-      'scope',
-      'progress',
-      'completion',
-      'discardReason',
-    ])
   })
 
   it('不导出 Config，文档集合固化', () => {

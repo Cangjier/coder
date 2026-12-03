@@ -132,7 +132,6 @@ describe('renderDesign', () => {
     assert.match(html, /\.coder\/design\/data_structure\.md/)
     assert.match(html, /\.coder\/diagnosis\/error\.md/)
     assert.doesNotMatch(html, /\.coder\/plan\//)
-    assert.doesNotMatch(html, /\.coder\/issues\//)
     assert.match(html, /W0001/)
     assert.match(html, /interface Diagnostic/)
     assert.match(html, /doc-fallback/)
