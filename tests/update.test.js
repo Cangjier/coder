@@ -73,11 +73,6 @@ export interface Diagnostic {
 \`\`\`
 `
 
-const MEMBERS_OK = `# 主对话
-身份：开发
-工作范围：插件
-`
-
 const logger = { info: () => {}, warn: () => {}, error: () => {} }
 const UPDATES = [{ source: 'tmp/new-flow.md', target: '.coder/design/flow.md' }]
 
@@ -182,21 +177,21 @@ describe('update 未上锁', () => {
     assert.equal(report.diagnostics.length, 0)
   })
 
-  it('允许用 tmp 源文件替换成员文档', async () => {
+  it('允许用 tmp 源文件替换 manifest 配置', async () => {
     const root = writeProject()
-    mkdirSync(join(root, '.coder', 'members'), { recursive: true })
-    writeFileSync(join(root, '.coder', 'members', 'all.md'), MEMBERS_OK)
-    writeFileSync(join(root, 'tmp', 'new-members.md'), MEMBERS_OK.replace('工作范围：插件', '工作范围：文档工具'))
+    writeFileSync(join(root, '.coder', 'manifest.json'), '{ "largeCodeFileBytes": 20480 }\n')
+    writeFileSync(join(root, 'tmp', 'new-manifest.json'), '{ "largeCodeFileBytes": 40960 }\n')
 
     const result = await createUpdateTool(logger).execute(
-      { root, updates: [{ source: 'tmp/new-members.md', target: '.coder/members/all.md' }] },
+      { root, updates: [{ source: 'tmp/new-manifest.json', target: '.coder/manifest.json' }] },
       { cwd: root },
     )
 
     assert.equal(result.locked, false)
-    assert.match(readFileSync(join(root, '.coder', 'members', 'all.md'), 'utf8'), /文档工具/)
+    assert.match(readFileSync(join(root, '.coder', 'manifest.json'), 'utf8'), /40960/)
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
+    assert.equal(report.manifest.largeCodeFileBytes, 40960)
   })
 
   it('允许新建 .coder 下不存在的目标文件', async () => {
@@ -313,19 +308,18 @@ describe('update 已上锁', () => {
     )
   })
 
-  it('已上锁时按 delete 删除成员文档并提交', async () => {
+  it('已上锁时按 delete 删除 manifest 并提交', async () => {
     const root = writeProject()
-    mkdirSync(join(root, '.coder', 'members'), { recursive: true })
-    writeFileSync(join(root, '.coder', 'members', 'all.md'), MEMBERS_OK)
+    writeFileSync(join(root, '.coder', 'manifest.json'), '{ "largeCodeFileBytes": 20480 }\n')
     git(root, 'add', '-A')
-    git(root, 'commit', '-qm', 'members')
+    git(root, 'commit', '-qm', 'manifest')
     await createLockTool(logger).execute({ root, authorization: '授权归档' }, { cwd: root })
     const tool = createUpdateTool(logger)
-    const updates = [{ target: '.coder/members/all.md', delete: true }]
+    const updates = [{ target: '.coder/manifest.json', delete: true }]
 
     const first = await tool.execute({ root, updates }, { cwd: root })
     assert.equal(first.phase, 'review')
-    assert.deepEqual(first.files, [{ target: '.coder/members/all.md', delete: true }])
+    assert.deepEqual(first.files, [{ target: '.coder/manifest.json', delete: true }])
 
     const second = await tool.execute(
       { root, updates, key: first.key, decision: 'supplement', review: '授权归档' },
@@ -334,7 +328,7 @@ describe('update 已上锁', () => {
 
     assert.equal(second.decision, 'supplement')
     assert.match(second.commit, /^[0-9a-f]{40}$/)
-    assert.equal(existsSync(join(root, '.coder', 'members', 'all.md')), false)
+    assert.equal(existsSync(join(root, '.coder', 'manifest.json')), false)
     assert.match(git(root, 'log', '-1', '--format=%s'), /supplement/)
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)

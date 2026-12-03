@@ -11,7 +11,7 @@ bundle 补丁：插入 id 为 coder 的 Host 插件行。
 # src
 源码目录。
 ## src/docs.js
-文档扫描与格式诊断：扫描 .coder/ 文档树，比对预期文档与可选文档，执行设计、诊断、模块与成员文档的确定性检查，反向校验 file.md 引用，读取 .coder/manifest.json，并汇总条目、交叉引用与大文件提示。
+文档扫描与格式诊断：扫描 .coder/ 文档树，比对预期文档与可选文档，执行设计、诊断与模块文档的确定性检查，反向校验 file.md 引用，读取 .coder/manifest.json，并汇总条目、交叉引用与大文件提示。
 ## src/glob.js
 通配匹配：支持 *、**、? 的路径匹配与文件覆盖检查。
 ## src/markdown.js
@@ -24,14 +24,12 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 作用范围：全局与文件路径通配的合法性校验，以及通配命中。
 ## src/module.js
 模块文档：解析 modules.md 与可选的 module-NNNN.md，校验模块编码、说明、架构/流程/数据结构分段与子模块引用。
-## src/member.js
-成员文档：解析可选的 members/all.md 与 members/flow.md，校验主对话、成员编号、身份/工作范围/工作区名称字段与可选的成员备注，以及成员流程的场景与 Mermaid 图。
 ## src/lock.js
 锁文件：lock.md 的格式解析、.coder hash 计算与读写。
 ## src/git.js
 update 的 git 操作：提交指定文件、checkpoint 与新建分支。
 ## src/render.js
-HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文档写成单页 design.html。
+HTML 渲染：把七份预期文档和存在的模块详情写成单页 design.html。
 # src/tools
 工具定义目录。
 ## src/tools/list.js
@@ -52,8 +50,6 @@ HTML 渲染：把七份预期文档、存在的模块详情和存在的成员文
 覆盖诊断码格式、前缀、作用范围、通配命中、诊断方式与步骤格式。
 ## tests/module.test.js
 覆盖模块索引、模块详情、子模块引用、索引交叉检查与渲染收录。
-## tests/member.test.js
-覆盖成员名册的主对话、成员编号、字段与可选备注，成员流程的场景与 Mermaid 图，以及 list/render 对成员文档的收录。
 ## tests/fixtures.js
 多份测试共用的合法文档样本。
 ## tests/glob.test.js

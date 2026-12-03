@@ -2,7 +2,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 # DESIGN
 
-设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；`.coder/manifest.json` 是可选的配置；成员文档在 `.coder/members/` 下，包括可选的 `all.md` 和 `flow.md`。
+设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；`.coder/manifest.json` 是可选的配置。
 
 ## file.md
 
@@ -163,35 +163,6 @@ console.log({ recorded, current })
 - JSON 不合法、顶层不是对象、出现未知键或值不是正整数时分别报 `manifest.invalid`、`manifest.unknown`、`manifest.value`。
 - 配置只影响 `list` 的大文件提示，不改变文档检查规则；`render` 不渲染 manifest.json。
 
-## members/all.md 与 members/flow.md
-
-成员文档记录主对话与成员的身份、工作范围，以及他们之间的工作流程。两个文件都是可选的：`list` 只在文件存在时检查内容格式，文件不存在不报缺失。
-
-成员名册 `all.md` 用一级标题分节：
-
-```md
-# 主对话
-身份：开发
-工作范围：插件设计与实现
-
-# 成员1
-工作区名称：coder
-身份：验证
-工作范围：部署后的只读验证
-备注：Linux 成员，SSH 用户 root
-```
-
-- `# 主对话` 必须存在，且是第一个一级标题；只能出现一次。
-- 其余一级标题写成 `# 成员N`，N 是正整数（从 1 开始，不接受前导零），同一份文档里成员编号不能重复。
-- 成员可以为零：只有 `# 主对话`、没有任何 `# 成员N` 也是合法状态。
-- `# 主对话` 必填 `身份` 和 `工作范围`；`# 成员N` 必填 `工作区名称`、`身份` 和 `工作范围`。
-- `# 成员N` 还可以写一个可选的 `备注`，用来记录部署方式、SSH 用户等补充信息；出现时必须写在 `工作范围` 之后。`# 主对话` 不接受 `备注`。
-- 字段写在节的正文里，每行一个 `字段：值`；顺序固定，值不能为空，同一节里的字段不能重复。
-- 一节的正文只放这些字段行；空行可以忽略，其他正文行报错。
-- 第一个一级标题之前不能有正文。
-
-成员流程 `flow.md` 沿用 `design/flow.md` 的规则：用 `## <场景>` 分段，每个场景至少一段说明和一张非空的 `mermaid` 图。它讲解主对话如何分派任务、等待成员、部署验证，以及如何维护成员身份、工作范围与备注。
-
 ## lock.md
 
 `.coder/lock.md` 是锁状态文件，不是预期文档，`render` 不渲染它。
@@ -206,7 +177,7 @@ console.log({ recorded, current })
 
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md`、`members/all.md`、`members/flow.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。成员文档会检查 `all.md` 的主对话、`# 成员N` 编号与字段（含成员的备注），以及 `flow.md` 的场景和 Mermaid 图。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
 
 ### 预期文档
 
@@ -220,7 +191,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 | `.coder/diagnosis/error.md` | E 开头的错误诊断码 |
 | `.coder/diagnosis/warn.md` | W 开头的警告诊断码 |
 
-`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。`.coder/design/module-NNNN.md`、`.coder/members/all.md`、`.coder/members/flow.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
+`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。`.coder/design/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
 ### 格式约定
 
@@ -298,16 +269,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - 只允许 `largeCodeFileBytes` 一个键，其他键报 `manifest.unknown`。
 - `largeCodeFileBytes` 必须是正整数（字节），否则报 `manifest.value`。
 
-#### members/all.md 与 members/flow.md
-
-- 两个文件都是可选的；文件不存在时不报缺失，存在时按下面的规则检查。
-- `all.md` 只用一级标题分节；`# 主对话` 必须存在、只能出现一次，而且是第一个一级标题，否则报 `members.main.missing`、`members.main.duplicate` 或 `members.main.order`。
-- 其余一级标题必须是 `# 成员N`，N 是正整数且不接受前导零；编号重复报 `members.member.duplicate`，写成 `# 成员` 等非法形式报 `members.member.format`，其他标题报 `members.section.unknown`。
-- `# 主对话` 必填 `身份`、`工作范围`；`# 成员N` 必填 `工作区名称`、`身份`、`工作范围`，可选 `备注`。`备注` 只用于成员，出现时必须写在最后；主对话写 `备注` 报 `members.field.unexpected`。字段顺序固定，值不能为空；缺字段、空值、重复字段、顺序错误或出现不支持的字段分别报 `members.field.missing`、`members.field.empty`、`members.field.duplicate`、`members.field.order`、`members.field.unexpected`。
-- 每节正文每行一个 `字段：值`，空行忽略；其他正文行报 `members.body`。`##` 及其他标题级别报 `members.heading.level`。
-- 第一个一级标题之前不能有正文，否则报 `members.preamble`。
-- `flow.md` 按 `design/flow.md` 的规则检查：每个 `## <场景>` 至少一段说明和一张非空的 `mermaid` 图；缺少场景、场景为空、缺少图或图为空分别报 `flow.no-scenario`、`flow.scenario.empty`、`flow.scenario.no-diagram`、`flow.diagram.empty`。
-
 #### lock.md
 
 - 第一行必须与固定声明逐字一致，否则报 `lock.declaration`。
@@ -321,7 +282,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 `list` 返回一份结构化结果，并在 `text` 中给出可直接阅读的汇总：
 
 - `documents`：`.coder/` 下发现的全部文档，状态为 `expected`、`optional`、`illegal`、`missing` 或 `lock`。
-- `illegal` / `missing`：非法文档与缺失文档的路径清单；`lock.md` 不在其中，可选的模块详情与成员文档也不计入缺失。
+- `illegal` / `missing`：非法文档与缺失文档的路径清单；`lock.md` 不在其中，可选的模块详情也不计入缺失。
 - `lock`：`present`、`declarationValid`、`hash`、`hashMatches`、`currentHash`、`authorizationLength`；未上锁时为 `null`。
 - `summary.locked`：是否存在 `lock.md`。
 - `modules`：`modules.md` 里解析出的模块索引，包含 `code`、`line`、`description`。
@@ -338,12 +299,11 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 ## render
 
-`render` 把 `.coder/` 的七份预期文档、存在的模块详情和存在的成员文档渲染成一个 `design.html`。
+`render` 把 `.coder/` 的七份预期文档和存在的模块详情渲染成一个 `design.html`。
 
 - 默认输出目录：`dist/.coder/`；文件名固定 `design.html`。
 - 调用参数 `out` 可以指定另一个输出目录。
-- 页面内嵌七份预期文档、`design/module-NNNN.md` 和存在的 `members/all.md` / `members/flow.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，成员文档渲染为 Markdown，diagnosis/error.md 与 warn.md 渲染为 Markdown 诊断码目录，左侧是目录。
-- 成员文档存在时进入页面，不存在时页面不显示空区块。
+- 页面内嵌七份预期文档和 `design/module-NNNN.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，diagnosis/error.md 与 warn.md 渲染为 Markdown 诊断码目录，左侧是目录。
 - 页面不显示额外的状态或提示文案。
 - 页面在服务端预置全部被渲染文档的源码；脚本不可用时保留源码作为正文，脚本可用时升级为树表格 / Markdown / Mermaid。
 - Markdown 由 marked 渲染，Mermaid 图由 mermaid 渲染，两者从 jsDelivr 加载。

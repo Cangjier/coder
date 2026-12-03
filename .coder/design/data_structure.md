@@ -148,8 +148,6 @@ export type DocumentKind =
   | `module-${string}`
   | 'diagnosis-error'
   | 'diagnosis-warn'
-  | 'members-all'
-  | 'members-flow'
   | 'lock'
   | 'generic'
 
@@ -233,11 +231,11 @@ export interface Report {
 
 ## 渲染
 
-渲染接收七份预期文档、存在的模块详情与存在的成员文档的正文。输出页面路径、字节数和当前的检查状态。
+渲染接收七份预期文档与存在的模块详情。输出页面路径、字节数和当前的检查状态。
 
 ```ts
 export interface RenderDocument {
-  /** 展示用路径，例如 .coder/design/file.md 或 .coder/members/all.md */
+  /** 展示用路径，例如 .coder/design/file.md */
   path: string
   kind: DocumentKind
   /** 文档是否存在；缺失时正文为空串 */

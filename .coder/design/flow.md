@@ -74,21 +74,6 @@ flowchart TD
   F -- 否 --> H[跳过]
 ```
 
-## 检查成员文档
-成员文档都是可选的；存在时解析 members/all.md 的主对话与成员字段（成员的备注可选），members/flow.md 沿用场景和 Mermaid 规则。
-
-```mermaid
-flowchart TD
-  A[读取 members/] --> B{all.md 存在?}
-  B -- 是 --> C[解析 # 主对话 / # 成员N]
-  C --> D[校验字段、顺序、备注与成员编号]
-  B -- 否 --> E[跳过 all.md]
-  D --> F{flow.md 存在?}
-  E --> F
-  F -- 是 --> G[按场景 + Mermaid 检查]
-  F -- 否 --> H[跳过 flow.md]
-```
-
 ## 加载插件
 ```mermaid
 flowchart TD
@@ -140,12 +125,12 @@ flowchart TD
   G -- 调整 --> I[checkpoint + 按 branch 新建分支 + 提交]
 ```
 ## 渲染文档
-把七份预期文档、存在的模块详情和存在的成员文档渲染成一个 HTML 页面。
+把七份预期文档和存在的模块详情渲染成一个 HTML 页面。
 
 ```mermaid
 flowchart LR
   A[render 调用] --> B[读取 .coder/design 与 diagnosis]
-  B --> C[读取存在的模块详情与成员文档]
+  B --> C[读取存在的模块详情]
   C --> D[汇总诊断]
   D --> E[生成 HTML]
   E --> F[写入 dist/.coder]

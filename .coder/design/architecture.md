@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-从 Host 的 tools 服务到五个工具，再向下经过扫描层和诊断层；file.md 的通配覆盖项目文件并反向检查标题引用，诊断码的文件通配范围在 list 时检查命中，模块与成员文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示，render 复用扫描结果生成 HTML。
+从 Host 的 tools 服务到五个工具，再向下经过扫描层和诊断层；file.md 的通配覆盖项目文件并反向检查标题引用，诊断码的文件通配范围在 list 时检查命中，模块文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示，render 复用扫描结果生成 HTML。
 
 ```mermaid
 flowchart TB
@@ -27,7 +27,6 @@ flowchart TB
     data["data_structure.md 校验"]
     diag["诊断码校验"]
     module["模块文档校验"]
-    memberDoc["成员文档校验"]
     scope["作用范围命中"]
     lockHash["lock.md hash 校验"]
     report["报告汇总"]
@@ -105,20 +104,6 @@ flowchart LR
   C -- 是 --> E[记录 modules / moduleDocs]
 ```
 
-## 局部视角：成员文档
-只回答「成员名册和成员流程如何被校验」：名册按主对话与成员分节检查字段，成员的可选备注写在最后，流程按场景和 Mermaid 图检查。
-
-```mermaid
-flowchart LR
-  A[读取 members/all.md] --> B[解析 # 主对话 / # 成员N]
-  B --> C[校验字段、顺序、备注与成员编号]
-  D[读取 members/flow.md] --> E[按场景 + Mermaid 检查]
-  C --> F{格式有效?}
-  E --> F
-  F -- 否 --> G[报 members.* / flow.* 诊断]
-  F -- 是 --> H[列为可选文档]
-```
-
 ## 局部视角：数据结构
 只回答「data_structure.md 如何被校验」：按 `##` 分段，每段读取 ts 围栏，提取 interface 名称并查重。
 
@@ -167,7 +152,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A[render 调用] --> B[读取七份预期文档、模块详情与成员文档]
+  A[render 调用] --> B[读取七份预期文档与模块详情]
   B --> C[读取存在的模块详情]
   C --> D[汇总诊断]
   D --> E[生成 HTML]

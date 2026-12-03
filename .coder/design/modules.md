@@ -1,8 +1,8 @@
 # 0001
-文档检查：扫描 `.coder` 文档树，按格式约定诊断设计、诊断、模块与成员文档，并读取 manifest.json 给出大代码文件提示。
+文档检查：扫描 `.coder` 文档树，按格式约定诊断设计、诊断与模块文档，并读取 manifest.json 给出大代码文件提示。
 
 # 0002
 诊断与模块校验：诊断码与模块索引的确定性检查。
 
 # 0003
-工具与渲染：`list` / `render` / `lock` / `unlock` / `update` 工具与 `design.html` 生成，渲染时收录存在的模块详情与成员文档。
+工具与渲染：`list` / `render` / `lock` / `unlock` / `update` 工具与 `design.html` 生成，渲染时收录存在的模块详情。

@@ -1,6 +1,5 @@
 /**
- * 把 `.coder/` 的预期文档、存在的模块详情和存在的成员文档渲染成一个
- * `design.html`。
+ * 把 `.coder/` 的预期文档和存在的模块详情渲染成一个 `design.html`。
  *
  * 页面只表达文档本身：
  *
@@ -9,7 +8,6 @@
  * - architecture.md / flow.md 渲染成 Markdown，Mermaid 图由浏览器绘制；
  * - data_structure.md 渲染成 Markdown，TypeScript 代码块按原文展示；
  * - modules.md 与 module-NNNN.md 渲染成 Markdown；
- * - members/all.md 与 members/flow.md 存在时渲染成 Markdown；
  * - diagnosis/error.md 与 warn.md 渲染成 Markdown 诊断码目录；
  * - 不显示状态卡、页脚、说明文案或回退提示。
  *
@@ -653,7 +651,7 @@ ${renderFallbackSections(docs)}
 }
 
 /**
- * 渲染 `.coder/` 的预期文档、模块详情与成员文档到 `design.html`。
+ * 渲染 `.coder/` 的预期文档与模块详情到 `design.html`。
  *
  * @param {object} options - 选项。
  * @param {string} options.root - 项目根目录。
@@ -670,20 +668,11 @@ export async function renderDesign({ root, outDir }) {
     .filter((document) => document.status === 'optional' && document.kind.startsWith('module-'))
     .map((document) => document.relative)
     .sort((a, b) => a.localeCompare(b))
-  const memberDocs = report.documents
-    .filter(
-      (document) =>
-        document.status === 'optional' &&
-        (document.kind === 'members-all' || document.kind === 'members-flow'),
-    )
-    .map((document) => document.relative)
-    .sort((a, b) => a.localeCompare(b))
   const relatives = []
   for (const relative of EXPECTED_DOCS) {
     relatives.push(relative)
     if (relative === 'design/modules.md') relatives.push(...moduleDocs)
   }
-  relatives.push(...memberDocs)
 
   for (const relative of relatives) {
     const absolute = path.join(absoluteRoot, DOCS_DIR, ...relative.split('/'))
@@ -734,7 +723,7 @@ export async function renderDesign({ root, outDir }) {
       `已生成 ${OUTPUT_FILE}`,
       `输出：${output}`,
       `大小：${bytes} 字节`,
-      `文档：${report.summary.found}/${report.summary.expected}｜模块 ${report.summary.modules}｜成员 ${memberDocs.length}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}`,
+      `文档：${report.summary.found}/${report.summary.expected}｜模块 ${report.summary.modules}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}`,
       '在浏览器中打开即可查看；Markdown 与 Mermaid 由 jsDelivr 上的 marked/mermaid 渲染，离线时回退为源码。',
     ].join('\n'),
   }

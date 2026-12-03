@@ -1,9 +1,8 @@
 /**
  * `render` 工具定义。
  *
- * 把 `.coder/` 的预期文档（设计与诊断）、存在的模块详情和存在的成员文档渲
- * 染成一个 HTML 页面，默认写到 `dist/.coder/design.html`。工具只写这一个文
- * 件，不改文档。
+ * 把 `.coder/` 的预期文档（设计与诊断）和存在的模块详情渲染成一个 HTML
+ * 页面，默认写到 `dist/.coder/design.html`。工具只写这一个文件，不改文档。
  *
  * @module coder/tools/render
  */
@@ -24,7 +23,7 @@ export function createRenderTool(logger) {
     description: [
       'Render the .coder/ design and diagnosis Markdown documents into one design.html page.',
       'By default the page is written to dist/.coder/design.html; pass "out" to choose another output directory. The file name is always design.html.',
-      'The page embeds the expected documents, every present design/module-NNNN.md, and every present members/all.md or members/flow.md: file.md becomes a collapsible tree table with indentation guides, architecture.md and flow.md become Markdown with Mermaid diagrams, data_structure.md becomes Markdown with TypeScript blocks, modules.md and module detail files become Markdown, member documents become Markdown, and error.md / warn.md become Markdown diagnosis-code catalogues. The left sidebar is a table of contents. The page shows no extra status or hint copy. Markdown is rendered with marked and Mermaid diagrams with mermaid, both loaded from jsDelivr in the browser; without the CDN the page falls back to the Markdown source.',
+      'The page embeds the expected documents and every present design/module-NNNN.md: file.md becomes a collapsible tree table with indentation guides, architecture.md and flow.md become Markdown with Mermaid diagrams, data_structure.md becomes Markdown with TypeScript blocks, modules.md and module detail files become Markdown, and error.md / warn.md become Markdown diagnosis-code catalogues. The left sidebar is a table of contents. The page shows no extra status or hint copy. Markdown is rendered with marked and Mermaid diagrams with mermaid, both loaded from jsDelivr in the browser; without the CDN the page falls back to the Markdown source.',
       'Read-only with respect to the documents: it writes only the HTML page. The output is deterministic for the same documents; it returns the absolute output path, the byte size, and the current document status.',
     ].join(' '),
     parameters: {

@@ -5,12 +5,12 @@
  * `<root>/.coder/` 下的文件全部列出来，与预期集合比对，再按
  * `docs/design.md` 的格式约定逐份诊断。
  *
- * 五份设计文档与两份诊断文档的规则都以「确定性」为前提，可选的模块详情与
- * 成员文档共用同一套检查；
+ * 五份设计文档与两份诊断文档的规则都以「确定性」为前提，可选的模块详情
+ * 共用同一套检查；
  * 所以只做能够机械判定的检查：标题路径是否合法、同一路径是否重复、说明是否
  * 为空、是否有反向表述、视角是否有图、场景是否有 mermaid 图、数据结构是否用
  * ts interface 表达、诊断码与作用范围是否合法、步骤格式与编号、文件通配范围
- * 是否命中、模块索引与详情是否成对、成员名册的字段与成员流程的场景是否完整。
+ * 是否命中、模块索引与详情是否成对。
  * 判不了的（例如图是否真的描述了代码、任务是否真的完成）不猜，也不报。
  *
  * 文档目录、预期文档和格式规则都是固化的，不接受配置。
@@ -26,7 +26,6 @@ import { DIAGNOSIS_DOCS, diagnosisSeverity, inspectDiagnosis } from './diagnosis
 import { matchGlob } from './glob.js'
 import { LOCK_DECLARATION, LOCK_RELATIVE, hashCoder, readLock } from './lock.js'
 import { analyzeMarkdown } from './markdown.js'
-import { inspectMembersAll, inspectMembersFlow, isMemberDoc, memberKindOf } from './member.js'
 import {
   MODULES_DOC,
   inspectModule,
@@ -107,15 +106,13 @@ export class CoderError extends Error {
  * 的 error.md / warn.md 被误认。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'members-all'|'members-flow'|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'lock'|'generic'} 文档类型。
  */
 export function kindOf(relative) {
   if (relative === 'diagnosis/error.md') return 'diagnosis-error'
   if (relative === 'diagnosis/warn.md') return 'diagnosis-warn'
   const moduleKind = moduleKindOf(relative)
   if (moduleKind !== null) return moduleKind
-  const memberKind = memberKindOf(relative)
-  if (memberKind !== null) return memberKind
   const base = path.posix.basename(relative).toLowerCase()
   if (base === 'file.md') return 'file'
   if (base === 'architecture.md') return 'architecture'
@@ -134,8 +131,7 @@ export function kindOf(relative) {
 export function isOptionalDoc(relative) {
   return (
     relative === MANIFEST_DOC ||
-    isOptionalModuleDoc(relative) ||
-    isMemberDoc(relative)
+    isOptionalModuleDoc(relative)
   )
 }
 
@@ -419,7 +415,7 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'members-all'|'members-flow'|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'lock'|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
@@ -427,8 +423,6 @@ export function validateDocument(doc, text, kind, files) {
   if (kind === 'diagnosis-error' || kind === 'diagnosis-warn') {
     return inspectDiagnosis(doc, text, diagnosisSeverity(kind), files).diagnostics
   }
-  if (kind === 'members-all') return inspectMembersAll(doc, text).diagnostics
-  if (kind === 'members-flow') return inspectMembersFlow(doc, text).diagnostics
   if (kind === 'modules') return inspectModules(doc, text).diagnostics
   if (kind.startsWith('module-')) {
     return inspectModule(doc, text, kind.slice('module-'.length)).diagnostics

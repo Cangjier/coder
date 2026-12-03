@@ -28,11 +28,11 @@ flowchart TB
 ```
 # 流程
 ## 渲染页面
-render 复用 list 的扫描结果，读取预期文档、存在的模块详情与成员文档，生成单页 design.html。
+render 复用 list 的扫描结果，读取预期文档与存在的模块详情，生成单页 design.html。
 ```mermaid
 flowchart LR
   A[render 调用] --> B[扫描 .coder]
-  B --> C[读取预期文档、模块详情与成员文档]
+  B --> C[读取预期文档与模块详情]
   C --> D[生成 HTML]
   D --> E[写入 design.html]
 ```
