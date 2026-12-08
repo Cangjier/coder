@@ -97,11 +97,11 @@ function writeTree(files) {
  */
 function writeValidTree() {
   return writeTree({
-    '.coder/design/file.md': FILE_OK,
-    '.coder/design/architecture.md': ARCHITECTURE_OK,
-    '.coder/design/flow.md': FLOW_OK,
-    '.coder/design/data_structure.md': DATA_OK,
-    '.coder/design/modules.md': MODULES_EMPTY,
+    '.coder/file.md': FILE_OK,
+    '.coder/architecture.md': ARCHITECTURE_OK,
+    '.coder/flow.md': FLOW_OK,
+    '.coder/data_structure.md': DATA_OK,
+    '.coder/modules.md': MODULES_EMPTY,
   })
 }
 
@@ -138,45 +138,45 @@ describe('inspectDocs', () => {
     assert.doesNotMatch(report.text, /文档：/)
     assert.doesNotMatch(report.text, /\[ok\]|\[optional\]|\[missing\]|\[illegal\]/)
     // 结构化结果仍然包含每份文档。
-    assert.ok(report.documents.some((document) => document.path === '.coder/design/flow.md'))
+    assert.ok(report.documents.some((document) => document.path === '.coder/flow.md'))
     assert.equal(report.documents.length, 5)
   })
 
   it('把预期之外的文档标为非法文档', async () => {
     const report = await inspect(
       writeTree({
-        '.coder/design/file.md': FILE_OK,
-        '.coder/design/architecture.md': ARCHITECTURE_OK,
-        '.coder/design/flow.md': FLOW_OK,
-        '.coder/design/data_structure.md': DATA_OK,
-        '.coder/design/modules.md': MODULES_EMPTY,
-        '.coder/design/extra.md': '# extra\n多余文档\n',
-        '.coder/design/notes.txt': 'not markdown',
+        '.coder/file.md': FILE_OK,
+        '.coder/architecture.md': ARCHITECTURE_OK,
+        '.coder/flow.md': FLOW_OK,
+        '.coder/data_structure.md': DATA_OK,
+        '.coder/modules.md': MODULES_EMPTY,
+        '.coder/extra.md': '# extra\n多余文档\n',
+        '.coder/notes.txt': 'not markdown',
       }),
     )
     assert.equal(report.ok, false)
-    assert.deepEqual(report.illegal, ['.coder/design/extra.md', '.coder/design/notes.txt'])
+    assert.deepEqual(report.illegal, ['.coder/extra.md', '.coder/notes.txt'])
     const statuses = new Map(report.documents.map((document) => [document.path, document.status]))
-    assert.equal(statuses.get('.coder/design/extra.md'), 'illegal')
-    assert.equal(statuses.get('.coder/design/notes.txt'), 'illegal')
+    assert.equal(statuses.get('.coder/extra.md'), 'illegal')
+    assert.equal(statuses.get('.coder/notes.txt'), 'illegal')
     assert.equal(report.diagnostics.length, 0)
-    assert.match(report.text, /非法文档：\n  \.coder\/design\/extra\.md\n  \.coder\/design\/notes\.txt/)
+    assert.match(report.text, /非法文档：\n  \.coder\/extra\.md\n  \.coder\/notes\.txt/)
     assert.doesNotMatch(report.text, /\[illegal\]/)
   })
 
   it('列出缺失的预期文档', async () => {
     const root = writeTree({
-      '.coder/design/file.md': FILE_OK,
-      '.coder/design/architecture.md': ARCHITECTURE_OK,
-      '.coder/design/data_structure.md': DATA_OK,
-      '.coder/design/modules.md': MODULES_EMPTY,
+      '.coder/file.md': FILE_OK,
+      '.coder/architecture.md': ARCHITECTURE_OK,
+      '.coder/data_structure.md': DATA_OK,
+      '.coder/modules.md': MODULES_EMPTY,
     })
     const report = await inspect(root)
     assert.equal(report.ok, false)
-    assert.deepEqual(report.missing, ['.coder/design/flow.md'])
+    assert.deepEqual(report.missing, ['.coder/flow.md'])
     const missing = report.documents.find((document) => document.status === 'missing')
-    assert.equal(missing.path, '.coder/design/flow.md')
-    assert.match(report.text, /缺失文档：\n  \.coder\/design\/flow\.md/)
+    assert.equal(missing.path, '.coder/flow.md')
+    assert.match(report.text, /缺失文档：\n  \.coder\/flow\.md/)
   })
 
   it('docs 目录不存在时把全部预期文档列为缺失', async () => {
@@ -197,11 +197,11 @@ describe('inspectDocs', () => {
 
   it('检查项目文件是否被 file.md 覆盖', async () => {
     const root = writeTree({
-      '.coder/design/file.md': '# README.md\n项目说明\n',
-      '.coder/design/architecture.md': ARCHITECTURE_OK,
-      '.coder/design/flow.md': FLOW_OK,
-      '.coder/design/data_structure.md': DATA_OK,
-      '.coder/design/modules.md': MODULES_EMPTY,
+      '.coder/file.md': '# README.md\n项目说明\n',
+      '.coder/architecture.md': ARCHITECTURE_OK,
+      '.coder/flow.md': FLOW_OK,
+      '.coder/data_structure.md': DATA_OK,
+      '.coder/modules.md': MODULES_EMPTY,
       'README.md': '# hello\n',
       'extra.txt': 'x',
     })
@@ -251,7 +251,7 @@ describe('file.md 覆盖检查', () => {
   })
 
   it('.coder 自身及其内容不要求描述', () => {
-    const files = ['.coder/design/file.md', '.coder/design/architecture.md', 'README.md']
+    const files = ['.coder/file.md', '.coder/architecture.md', 'README.md']
     assert.deepEqual(fileCoverage('# README.md\n说明\n', files), [])
   })
 })
@@ -267,14 +267,14 @@ describe('file.md 诊断', () => {
 # docs
 不要依赖外部网络
 `
-    const report = validateDocument('.coder/design/file.md', text, 'file')
+    const report = validateDocument('.coder/file.md', text, 'file')
     assert.ok(report.some((item) => item.rule === 'file.path.absolute'))
     assert.ok(report.some((item) => item.rule === 'file.path.duplicate'))
     assert.ok(report.some((item) => item.rule === 'file.description.negated'))
   })
 
   it('路径非法时仍然诊断它的说明', () => {
-    const report = validateDocument('.coder/design/file.md', '# /src\n不要依赖外部网络\n', 'file')
+    const report = validateDocument('.coder/file.md', '# /src\n不要依赖外部网络\n', 'file')
     assert.ok(report.some((item) => item.rule === 'file.path.absolute'))
     assert.ok(report.some((item) => item.rule === 'file.description.negated'))
   })
@@ -284,7 +284,7 @@ describe('file.md 诊断', () => {
 ## src/main.ts
 功能入口
 `
-    const report = validateDocument('.coder/design/file.md', text, 'file')
+    const report = validateDocument('.coder/file.md', text, 'file')
     assert.ok(report.some((item) => item.rule === 'file.description.missing'))
   })
 
@@ -294,7 +294,7 @@ describe('file.md 诊断', () => {
 ## lib/util.ts
 工具
 `
-    const report = validateDocument('.coder/design/file.md', text, 'file')
+    const report = validateDocument('.coder/file.md', text, 'file')
     assert.ok(report.some((item) => item.rule === 'file.parent.missing'))
   })
 
@@ -306,7 +306,7 @@ describe('file.md 诊断', () => {
 # ../outside
 外部
 `
-    const report = validateDocument('.coder/design/file.md', text, 'file')
+    const report = validateDocument('.coder/file.md', text, 'file')
     assert.ok(report.some((item) => item.rule === 'file.heading.level'))
     assert.ok(report.some((item) => item.rule === 'file.path.traversal'))
   })
@@ -314,22 +314,22 @@ describe('file.md 诊断', () => {
   it('描述 .coder 时报错', () => {
     const text = `# .coder
 自我文档
-## .coder/design/file.md
+## .coder/file.md
 定义
 `
-    const report = validateDocument('.coder/design/file.md', text, 'file')
+    const report = validateDocument('.coder/file.md', text, 'file')
     assert.equal(report.filter((item) => item.rule === 'file.entry.coder').length, 2)
   })
 })
 
 describe('architecture.md 诊断', () => {
   it('多视角架构图通过', () => {
-    const report = validateDocument('.coder/design/architecture.md', ARCHITECTURE_OK, 'architecture')
+    const report = validateDocument('.coder/architecture.md', ARCHITECTURE_OK, 'architecture')
     assert.deepEqual(report, [])
   })
 
   it('缺少视角时报错', () => {
-    const report = validateDocument('.coder/design/architecture.md', '# 架构\n', 'architecture')
+    const report = validateDocument('.coder/architecture.md', '# 架构\n', 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.no-view'))
   })
 
@@ -341,7 +341,7 @@ flowchart LR
   A --> B
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.global.missing'))
   })
 
@@ -361,7 +361,7 @@ flowchart TB
   end
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.view.order'))
   })
 
@@ -375,7 +375,7 @@ flowchart TB
   end
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.local.missing'))
   })
 
@@ -393,7 +393,7 @@ flowchart LR
   A --> B
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.view.description.missing'))
   })
 
@@ -403,7 +403,7 @@ flowchart LR
 ## 局部视角：扫描
 说明
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.view.diagram.missing'))
   })
 
@@ -421,7 +421,7 @@ flowchart LR
   A --> B
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.global.no-subgraph'))
   })
 
@@ -441,7 +441,7 @@ sequenceDiagram
   A->>B: 请求
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.diagram.type'))
   })
 
@@ -465,14 +465,14 @@ flowchart LR
   B --> C
 \`\`\`
 `
-    const report = validateDocument('.coder/design/architecture.md', text, 'architecture')
+    const report = validateDocument('.coder/architecture.md', text, 'architecture')
     assert.ok(report.some((item) => item.rule === 'architecture.view.diagram.multiple'))
   })
 })
 
 describe('flow.md 诊断', () => {
   it('缺少场景时报错', () => {
-    const report = validateDocument('.coder/design/flow.md', '# 流程\n', 'flow')
+    const report = validateDocument('.coder/flow.md', '# 流程\n', 'flow')
     assert.ok(report.some((item) => item.rule === 'flow.no-scenario'))
   })
 
@@ -480,7 +480,7 @@ describe('flow.md 诊断', () => {
     const text = `## 检查文档
 先读文件。
 `
-    const report = validateDocument('.coder/design/flow.md', text, 'flow')
+    const report = validateDocument('.coder/flow.md', text, 'flow')
     assert.ok(report.some((item) => item.rule === 'flow.scenario.no-diagram'))
   })
 
@@ -489,26 +489,26 @@ describe('flow.md 诊断', () => {
 \`\`\`mermaid
 \`\`\`
 `
-    const emptyReport = validateDocument('.coder/design/flow.md', empty, 'flow')
+    const emptyReport = validateDocument('.coder/flow.md', empty, 'flow')
     assert.ok(emptyReport.some((item) => item.rule === 'flow.diagram.empty'))
 
     const unclosed = `## 检查文档
 \`\`\`mermaid
 flowchart TD
 `
-    const unclosedReport = validateDocument('.coder/design/flow.md', unclosed, 'flow')
+    const unclosedReport = validateDocument('.coder/flow.md', unclosed, 'flow')
     assert.ok(unclosedReport.some((item) => item.rule === 'markdown.unclosed-fence'))
   })
 })
 
 describe('data_structure.md 诊断', () => {
   it('关键结构用 ts interface 表达时通过', () => {
-    const report = validateDocument('.coder/design/data_structure.md', DATA_OK, 'data')
+    const report = validateDocument('.coder/data_structure.md', DATA_OK, 'data')
     assert.deepEqual(report, [])
   })
 
   it('没有分段时报错', () => {
-    const report = validateDocument('.coder/design/data_structure.md', '# 数据结构\n说明\n', 'data')
+    const report = validateDocument('.coder/data_structure.md', '# 数据结构\n说明\n', 'data')
     assert.ok(report.some((item) => item.rule === 'data.no-section'))
   })
 
@@ -519,7 +519,7 @@ describe('data_structure.md 诊断', () => {
 {}
 \`\`\`
 `
-    const report = validateDocument('.coder/design/data_structure.md', text, 'data')
+    const report = validateDocument('.coder/data_structure.md', text, 'data')
     assert.ok(report.some((item) => item.rule === 'data.section.no-ts'))
   })
 
@@ -528,7 +528,7 @@ describe('data_structure.md 诊断', () => {
 \`\`\`ts
 \`\`\`
 `
-    const report = validateDocument('.coder/design/data_structure.md', text, 'data')
+    const report = validateDocument('.coder/data_structure.md', text, 'data')
     assert.ok(report.some((item) => item.rule === 'data.ts.empty'))
   })
 
@@ -538,7 +538,7 @@ describe('data_structure.md 诊断', () => {
 export type Severity = 'error'
 \`\`\`
 `
-    const report = validateDocument('.coder/design/data_structure.md', text, 'data')
+    const report = validateDocument('.coder/data_structure.md', text, 'data')
     assert.ok(report.some((item) => item.rule === 'data.interface.missing'))
   })
 
@@ -556,7 +556,7 @@ export interface Diagnostic {
 }
 \`\`\`
 `
-    const report = validateDocument('.coder/design/data_structure.md', text, 'data')
+    const report = validateDocument('.coder/data_structure.md', text, 'data')
     assert.ok(report.some((item) => item.rule === 'data.interface.duplicate'))
   })
 
@@ -568,17 +568,17 @@ export interface Diagnostic {
 }
 \`\`\`
 `
-    const report = validateDocument('.coder/design/data_structure.md', text, 'data')
+    const report = validateDocument('.coder/data_structure.md', text, 'data')
     assert.deepEqual(report, [])
   })
 })
 
 describe('file.md 反向校验', () => {
   const docsBase = {
-    '.coder/design/architecture.md': ARCHITECTURE_OK,
-    '.coder/design/flow.md': FLOW_OK,
-    '.coder/design/data_structure.md': DATA_OK,
-    '.coder/design/modules.md': MODULES_EMPTY,
+    '.coder/architecture.md': ARCHITECTURE_OK,
+    '.coder/flow.md': FLOW_OK,
+    '.coder/data_structure.md': DATA_OK,
+    '.coder/modules.md': MODULES_EMPTY,
     'src/main.ts': 'export const value = 1\n',
   }
 
@@ -586,7 +586,7 @@ describe('file.md 反向校验', () => {
     const report = await inspect(
       writeTree({
         ...docsBase,
-        '.coder/design/file.md': `# src
+        '.coder/file.md': `# src
 源代码目录
 ## src/main.ts
 入口
@@ -604,7 +604,7 @@ describe('file.md 反向校验', () => {
     const report = await inspect(
       writeTree({
         ...docsBase,
-        '.coder/design/file.md': `# src
+        '.coder/file.md': `# src
 源代码目录
 ## src/main.ts
 入口
@@ -619,7 +619,7 @@ describe('file.md 反向校验', () => {
     const report = await inspect(
       writeTree({
         ...docsBase,
-        '.coder/design/file.md': `# src/**
+        '.coder/file.md': `# src/**
 源代码目录
 # legacy/**
 旧目录
@@ -630,14 +630,14 @@ describe('file.md 反向校验', () => {
     assert.equal(report.summary.hints, 1)
     assert.equal(report.hints[0].kind, 'unused-glob')
     assert.equal(report.hints[0].path, 'legacy/**')
-    assert.match(report.text, /legacy\/\*\*｜\.coder\/design\/file\.md:3｜通配没有命中任何项目文件/)
+    assert.match(report.text, /legacy\/\*\*｜\.coder\/file\.md:3｜通配没有命中任何项目文件/)
   })
 
   it('命中项目文件的通配不产生提示', async () => {
     const report = await inspect(
       writeTree({
         ...docsBase,
-        '.coder/design/file.md': `# src/**
+        '.coder/file.md': `# src/**
 源代码目录
 `,
       }),
@@ -649,11 +649,11 @@ describe('file.md 反向校验', () => {
 
 describe('manifest 与大文件提示', () => {
   const base = {
-    '.coder/design/file.md': '# **\n全部文件\n',
-    '.coder/design/architecture.md': ARCHITECTURE_OK,
-    '.coder/design/flow.md': FLOW_OK,
-    '.coder/design/data_structure.md': DATA_OK,
-    '.coder/design/modules.md': MODULES_EMPTY,
+    '.coder/file.md': '# **\n全部文件\n',
+    '.coder/architecture.md': ARCHITECTURE_OK,
+    '.coder/flow.md': FLOW_OK,
+    '.coder/data_structure.md': DATA_OK,
+    '.coder/modules.md': MODULES_EMPTY,
   }
 
   it('默认 20KB 阈值提示大代码文件，且不影响 ok', async () => {
@@ -742,11 +742,11 @@ describe('fixed document set', () => {
   it('文档目录与预期文档是固化的', () => {
     assert.equal(DOCS_DIR, '.coder')
     assert.deepEqual([...EXPECTED_DOCS], [
-    'design/file.md',
-    'design/architecture.md',
-    'design/flow.md',
-    'design/data_structure.md',
-    'design/modules.md',
+    'file.md',
+    'architecture.md',
+    'flow.md',
+    'data_structure.md',
+    'modules.md',
   ])
   })
 })

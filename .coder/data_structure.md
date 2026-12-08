@@ -1,16 +1,16 @@
 # 数据结构
 
-只记录跨模块传递的关键结构：诊断、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
+只记录跨模块传递的关键结构：诊断、模块条目、大文件提示、manifest 配置、文档条目与检查报告。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
 
 ## 诊断
 
-`list` 和 `render` 都返回诊断；每条诊断能定位到文档和行，并带一个稳定的规则代码。
+`list` 返回诊断；每条诊断能定位到文档和行，并带一个稳定的规则代码。
 
 ```ts
 export type DiagnosticSeverity = 'error'
 
 export interface Diagnostic {
-  /** 展示用文档路径，例如 .coder/design/file.md */
+  /** 展示用文档路径，例如 .coder/file.md */
   doc: string
   /** 1-based 行号 */
   line: number
@@ -28,7 +28,7 @@ export interface Diagnostic {
 
 ```ts
 export interface ModuleEntry {
-  /** 展示用文档路径，例如 .coder/design/modules.md */
+  /** 展示用文档路径，例如 .coder/modules.md */
   doc: string
   /** 编码标题所在行 */
   line: number
@@ -47,7 +47,7 @@ export interface ModuleSubmodule {
 }
 
 export interface ModuleDoc {
-  /** 展示用文档路径，例如 .coder/design/module-0001.md */
+  /** 展示用文档路径，例如 .coder/module-0001.md */
   doc: string
   /** 相对于 .coder/ 的路径 */
   relative: string
@@ -108,9 +108,9 @@ export type DocumentKind =
 export type DocumentStatus = 'expected' | 'optional' | 'illegal' | 'missing' | 'lock'
 
 export interface DocumentEntry {
-  /** 展示用路径，例如 .coder/design/flow.md */
+  /** 展示用路径，例如 .coder/flow.md */
   path: string
-  /** 相对于 .coder/ 的路径，例如 design/flow.md */
+  /** 相对于 .coder/ 的路径，例如 flow.md */
   relative: string
   /** 绝对路径 */
   absolute: string
@@ -123,7 +123,7 @@ export interface DocumentEntry {
 
 ## 检查报告
 
-`list` 的返回值，也是 `render` 判断文档是否健康的依据。
+`list` 的返回值。
 
 ```ts
 export interface Summary {
@@ -175,40 +175,6 @@ export interface Report {
   /** 锁的状态；未上锁时为 null */
   lock: LockReport | null
   /** 可直接阅读的汇总文本 */
-  text: string
-}
-```
-
-## 渲染
-
-渲染接收五份预期文档与存在的模块详情。输出页面路径、字节数和当前的检查状态。
-
-```ts
-export interface RenderDocument {
-  /** 展示用路径，例如 .coder/design/file.md */
-  path: string
-  kind: DocumentKind
-  /** 文档是否存在；缺失时正文为空串 */
-  present: boolean
-  content: string
-}
-
-export interface RenderPayload {
-  docs: RenderDocument[]
-}
-
-export interface RenderResult {
-  ok: boolean
-  /** design.html 的绝对路径 */
-  output: string
-  /** HTML 的 UTF-8 字节数 */
-  bytes: number
-  /** 渲染时文档是否齐全且格式正确 */
-  healthy: boolean
-  summary: Summary
-  missing: string[]
-  illegal: string[]
-  diagnostics: Diagnostic[]
   text: string
 }
 ```

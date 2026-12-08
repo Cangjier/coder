@@ -57,7 +57,7 @@ export interface Diagnostic {
 `
 
 const logger = { info: () => {}, warn: () => {}, error: () => {} }
-const UPDATES = [{ source: 'tmp/new-flow.md', target: '.coder/design/flow.md' }]
+const UPDATES = [{ source: 'tmp/new-flow.md', target: '.coder/flow.md' }]
 
 let tempRoot
 
@@ -85,12 +85,12 @@ function git(root, ...args) {
  */
 function writeProject(label = 'project') {
   const root = mkdtempSync(join(tempRoot, `${label}-`))
-  mkdirSync(join(root, '.coder', 'design'), { recursive: true })
-  writeFileSync(join(root, '.coder', 'design', 'file.md'), FILE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'architecture.md'), ARCHITECTURE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'flow.md'), FLOW_OK)
-  writeFileSync(join(root, '.coder', 'design', 'data_structure.md'), DATA_OK)
-  writeFileSync(join(root, '.coder', 'design', 'modules.md'), MODULES_EMPTY)
+  mkdirSync(join(root, '.coder'), { recursive: true })
+  writeFileSync(join(root, '.coder', 'file.md'), FILE_OK)
+  writeFileSync(join(root, '.coder', 'architecture.md'), ARCHITECTURE_OK)
+  writeFileSync(join(root, '.coder', 'flow.md'), FLOW_OK)
+  writeFileSync(join(root, '.coder', 'data_structure.md'), DATA_OK)
+  writeFileSync(join(root, '.coder', 'modules.md'), MODULES_EMPTY)
   git(root, 'init', '-q')
   git(root, 'config', 'user.email', 'coder@example.test')
   git(root, 'config', 'user.name', 'coder test')
@@ -105,7 +105,7 @@ function writeProject(label = 'project') {
  * @returns {string} 当前 flow.md。
  */
 function flowOf(root) {
-  return readFileSync(join(root, '.coder', 'design', 'flow.md'), 'utf8')
+  return readFileSync(join(root, '.coder', 'flow.md'), 'utf8')
 }
 
 /**
@@ -187,7 +187,7 @@ describe('update 未上锁', () => {
     writeFileSync(join(root, 'tmp', 'x.md'), 'x')
     const tool = createUpdateTool(logger)
     await assert.rejects(
-      () => tool.execute({ root, updates: [{ source: 'other/x.md', target: '.coder/design/flow.md' }] }, { cwd: root }),
+      () => tool.execute({ root, updates: [{ source: 'other/x.md', target: '.coder/flow.md' }] }, { cwd: root }),
       /tmp\//,
     )
     await assert.rejects(
@@ -204,13 +204,13 @@ describe('update 未上锁', () => {
     )
     await assert.rejects(
       () => tool.execute(
-        { root, updates: [{ source: 'tmp/x.md', target: '.coder/design/flow.md', delete: true }] },
+        { root, updates: [{ source: 'tmp/x.md', target: '.coder/flow.md', delete: true }] },
         { cwd: root },
       ),
       /delete 项不需要 source/,
     )
     await assert.rejects(
-      () => tool.execute({ root, updates: [{ target: '.coder/design/nope.md', delete: true }] }, { cwd: root }),
+      () => tool.execute({ root, updates: [{ target: '.coder/nope.md', delete: true }] }, { cwd: root }),
       /不存在/,
     )
   })
@@ -311,7 +311,7 @@ describe('update 已上锁', () => {
     const root = writeProject()
     await createLockTool(logger).execute({ root, authorization: '授权' }, { cwd: root })
     writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n更新\n`)
-    writeFileSync(join(root, '.coder', 'design', 'flow.md'), `${FLOW_OK}\n直接改\n`)
+    writeFileSync(join(root, '.coder', 'flow.md'), `${FLOW_OK}\n直接改\n`)
 
     await assert.rejects(
       () => createUpdateTool(logger).execute({ root, updates: UPDATES }, { cwd: root }),

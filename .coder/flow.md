@@ -59,7 +59,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   A[加载 coder bundle] --> B[执行 apply]
-  B --> C[注册 list / render]
+  B --> C[注册 list]
   B --> D[注册 lock / unlock]
   B --> E[注册 update]
 ```
@@ -104,15 +104,4 @@ flowchart TD
   F --> G{decision}
   G -- 补充 --> H[替换 + 更新 hash + 提交]
   G -- 调整 --> I[checkpoint + 按 branch 新建分支 + 提交]
-```
-## 渲染文档
-把五份预期文档和存在的模块详情渲染成一个 HTML 页面。
-
-```mermaid
-flowchart LR
-  A[render 调用] --> B[读取 .coder/design]
-  B --> C[读取存在的模块详情]
-  C --> D[汇总诊断]
-  D --> E[生成 HTML]
-  E --> F[写入 dist/.coder]
 ```

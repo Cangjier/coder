@@ -295,7 +295,7 @@ export function createUpdateTool(logger) {
               target: {
                 type: 'string',
                 description:
-                  'Target path under .coder/, for example .coder/design/flow.md. .coder/lock.md is not allowed.',
+                  'Target path under .coder/, for example .coder/flow.md. .coder/lock.md is not allowed.',
               },
               delete: {
                 type: 'boolean',

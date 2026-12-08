@@ -1,5 +1,5 @@
 # index.js
-插件入口：导出 name、inject 与 apply，注册 `list`、`render`、`lock`、`unlock`、`update` 五个工具。
+插件入口：导出 name、inject 与 apply，注册 `list`、`lock`、`unlock`、`update` 四个工具。
 # package.json
 包清单：声明 coder bundle、导出文件与测试脚本。
 # cordis.patch.yml
@@ -24,16 +24,12 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 锁文件：lock.md 的格式解析、.coder hash 计算与读写。
 ## src/git.js
 update 的 git 操作：提交指定文件、checkpoint 与新建分支。
-## src/render.js
-HTML 渲染：把五份预期文档和存在的模块详情写成单页 design.html。
 # src/tools
 工具定义目录。
 ## src/tools/list.js
 `list` 工具：读取项目根目录、调用检查器、输出结构化报告与可读汇总。
 ## src/tools/lock.js
 `lock` / `unlock` 工具：写入或删除 lock.md，处理授权原文。
-## src/tools/render.js
-`render` 工具：默认把 HTML 写到 dist/.coder/design.html。
 ## src/tools/root.js
 所有工具共用的项目根目录解析。
 ## src/tools/update.js
@@ -43,7 +39,7 @@ HTML 渲染：把五份预期文档和存在的模块详情写成单页 design.h
 ## tests/docs.test.js
 覆盖扫描、缺失、非法、file.md 引用与覆盖、五份文档的格式诊断，以及 manifest.json 与大文件提示。
 ## tests/module.test.js
-覆盖模块索引、模块详情、子模块引用、索引交叉检查与渲染收录。
+覆盖模块索引、模块详情、子模块引用与索引交叉检查。
 ## tests/fixtures.js
 多份测试共用的合法文档样本。
 ## tests/glob.test.js
@@ -52,22 +48,18 @@ HTML 渲染：把五份预期文档和存在的模块详情写成单页 design.h
 覆盖插件装配、工具注册与工具端到端调用。
 ## tests/lock.test.js
 覆盖 lock/unlock、lock.md 格式、hash 比对与 list 诊断。
-## tests/render.test.js
-覆盖 HTML 生成、默认输出路径、缺失文档与确定性。
 ## tests/update.test.js
 覆盖未上锁替换、上锁两步、key/review、补充提交、调整分支与 hash 校验。
 # docs
 插件设计文档目录。
 ## docs/design.md
-coder 的设计说明：文档约定、list/render 行为与格式规则。
+coder 的设计说明：文档约定、list 行为与格式规则。
 # locale
 显示文案目录。
 ## locale/en.json
 英文标题与描述。
 ## locale/zh.json
 中文标题与描述。
-# dist/**
-渲染输出目录及生成文件。
 # tmp/**
 update 的源文件暂存目录。
 # .git/**

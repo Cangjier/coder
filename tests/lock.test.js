@@ -73,12 +73,12 @@ after(() => {
  */
 function writeProject(label = 'project') {
   const root = mkdtempSync(join(tempRoot, `${label}-`))
-  mkdirSync(join(root, '.coder', 'design'), { recursive: true })
-  writeFileSync(join(root, '.coder', 'design', 'file.md'), FILE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'architecture.md'), ARCHITECTURE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'flow.md'), FLOW_OK)
-  writeFileSync(join(root, '.coder', 'design', 'data_structure.md'), DATA_OK)
-  writeFileSync(join(root, '.coder', 'design', 'modules.md'), MODULES_EMPTY)
+  mkdirSync(join(root, '.coder'), { recursive: true })
+  writeFileSync(join(root, '.coder', 'file.md'), FILE_OK)
+  writeFileSync(join(root, '.coder', 'architecture.md'), ARCHITECTURE_OK)
+  writeFileSync(join(root, '.coder', 'flow.md'), FLOW_OK)
+  writeFileSync(join(root, '.coder', 'data_structure.md'), DATA_OK)
+  writeFileSync(join(root, '.coder', 'modules.md'), MODULES_EMPTY)
   return root
 }
 
@@ -134,7 +134,7 @@ describe('lock / unlock', () => {
   it('直接修改 .coder 后 list 报 lock.hash.mismatch', async () => {
     const root = writeProject()
     await createLockTool(logger).execute({ root, authorization: '授权' }, { cwd: root })
-    writeFileSync(join(root, '.coder', 'design', 'flow.md'), `${FLOW_OK}\n直接修改\n`)
+    writeFileSync(join(root, '.coder', 'flow.md'), `${FLOW_OK}\n直接修改\n`)
 
     const report = await inspect(root)
     assert.equal(report.ok, false)
@@ -148,7 +148,7 @@ describe('lock / unlock', () => {
     const lock = createLockTool(logger)
     const unlock = createUnlockTool(logger)
     await lock.execute({ root, authorization: '授权原文' }, { cwd: root })
-    writeFileSync(join(root, '.coder', 'design', 'flow.md'), `${FLOW_OK}\n直接修改\n`)
+    writeFileSync(join(root, '.coder', 'flow.md'), `${FLOW_OK}\n直接修改\n`)
 
     await assert.rejects(
       () => unlock.execute({ root, authorization: '错误原文' }, { cwd: root }),

@@ -1,5 +1,5 @@
 /**
- * `.coder/design/modules.md` 与 `.coder/design/module-NNNN.md` 的解析和检查。
+ * `.coder/modules.md` 与 `.coder/module-NNNN.md` 的解析和检查。
  *
  * 模块索引 `modules.md` 用 4 位编码组织，每个编码后面是模块说明：
  *
@@ -21,7 +21,7 @@
  *   子模块说明
  *
  * `# 架构`、`# 流程`、`# 数据结构` 必填，`# 子模块` 可选。模块是设计文档的
- * 枝干/叶子：`design/architecture.md` 是顶层设计，模块文档把复杂部分拆开。
+ * 枝干/叶子：`architecture.md` 是顶层设计，模块文档把复杂部分拆开。
  *
  * `modules.md` 是预期文档；`module-NNNN.md` 是可选的模块详情文件，`list` 只在
  * 它存在时检查。索引里的每个编码都要有对应的模块文件，存在的模块文件也必须
@@ -34,10 +34,10 @@ import { validateArchitecture, validateData, validateFlow } from './design.js'
 import { analyzeMarkdown } from './markdown.js'
 
 /** 模块索引，相对于 `.coder/`。 */
-export const MODULES_DOC = 'design/modules.md'
+export const MODULES_DOC = 'modules.md'
 
-/** 模块详情文件：`design/module-NNNN.md`。 */
-export const MODULE_FILE_PATTERN = /^design\/module-(\d{4})\.md$/
+/** 模块详情文件：`module-NNNN.md`。 */
+export const MODULE_FILE_PATTERN = /^module-(\d{4})\.md$/
 
 /** 模块编码：固定 4 位数字。 */
 const MODULE_CODE_PATTERN = /^\d{4}$/
@@ -87,7 +87,7 @@ export function isModuleDoc(relative) {
  * 判断一个相对路径是否是可选的模块详情文件。
  *
  * @param {string} relative - 相对于 `.coder/` 的路径。
- * @returns {boolean} 是否是 `design/module-NNNN.md`。
+ * @returns {boolean} 是否是 `module-NNNN.md`。
  */
 export function isOptionalModuleDoc(relative) {
   return MODULE_FILE_PATTERN.test(relative)
@@ -141,7 +141,7 @@ function preambleDiagnostics(doc, analysis) {
 }
 
 /**
- * 检查 `design/modules.md`。
+ * 检查 `modules.md`。
  *
  * 空文件合法：表示还没有需要拆分的模块。非空时只用一级标题写 4 位模块编码，
  * 每个编码后面至少一行模块说明。
@@ -236,7 +236,7 @@ function shiftLines(diagnostics, offset) {
 }
 
 /**
- * 检查一份 `design/module-NNNN.md`。
+ * 检查一份 `module-NNNN.md`。
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。

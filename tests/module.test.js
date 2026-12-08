@@ -2,8 +2,7 @@
  * 模块索引与模块详情的行为测试。
  *
  * 覆盖 modules.md 的编码与说明、module-NNNN.md 的架构/流程/数据结构/子模块
- * 分段、可选的局部视角、索引与详情文件的交叉检查，以及 render 对模块文档的
- * 收录。
+ * 分段、可选的局部视角，以及索引与详情文件的交叉检查。
  */
 
 import assert from 'node:assert/strict'
@@ -14,7 +13,6 @@ import { after, before, describe, it } from 'node:test'
 
 import { inspectDocs } from '../src/docs.js'
 import { inspectModule, inspectModules, validateModule } from '../src/module.js'
-import { renderDesign } from '../src/render.js'
 
 const FILE_OK = `# src/**
 源代码目录
@@ -116,11 +114,11 @@ after(() => {
 function writeTree(files) {
   const root = mkdtempSync(join(tempRoot, 'tree-'))
   const base = {
-    '.coder/design/file.md': FILE_OK,
-    '.coder/design/architecture.md': ARCHITECTURE_OK,
-    '.coder/design/flow.md': FLOW_OK,
-    '.coder/design/data_structure.md': DATA_OK,
-    '.coder/design/modules.md': '',
+    '.coder/file.md': FILE_OK,
+    '.coder/architecture.md': ARCHITECTURE_OK,
+    '.coder/flow.md': FLOW_OK,
+    '.coder/data_structure.md': DATA_OK,
+    '.coder/modules.md': '',
     'src/main.ts': 'export const value = 1\n',
     ...files,
   }
@@ -139,11 +137,11 @@ function rules(report, rule) {
 
 describe('modules.md', () => {
   it('空索引合法', () => {
-    assert.deepEqual(inspectModules('.coder/design/modules.md', '').diagnostics, [])
+    assert.deepEqual(inspectModules('.coder/modules.md', '').diagnostics, [])
   })
 
   it('多个模块编码与说明通过', () => {
-    const result = inspectModules('.coder/design/modules.md', MODULES_OK)
+    const result = inspectModules('.coder/modules.md', MODULES_OK)
     assert.deepEqual(result.diagnostics, [])
     assert.deepEqual(
       result.entries.map((entry) => entry.code),
@@ -176,13 +174,13 @@ describe('modules.md', () => {
 
 describe('module-NNNN.md', () => {
   it('架构、流程、数据结构齐全时通过，局部视角可选', () => {
-    const result = inspectModule('.coder/design/module-0001.md', MODULE_OK, '0001')
+    const result = inspectModule('.coder/module-0001.md', MODULE_OK, '0001')
     assert.deepEqual(result.diagnostics, [])
     assert.deepEqual(result.submodules, [])
   })
 
   it('带子模块时解析出引用', () => {
-    const result = inspectModule('.coder/design/module-0001.md', MODULE_WITH_SUBMODULE, '0001')
+    const result = inspectModule('.coder/module-0001.md', MODULE_WITH_SUBMODULE, '0001')
     assert.deepEqual(result.diagnostics, [])
     assert.equal(result.submodules.length, 1)
     assert.equal(result.submodules[0].code, '0002')
@@ -286,9 +284,9 @@ export interface Entry {
 describe('modules in list', () => {
   it('索引与详情文件成对时通过，详情文件是可选状态', async () => {
     const root = writeTree({
-      '.coder/design/modules.md': MODULES_OK,
-      '.coder/design/module-0001.md': MODULE_OK,
-      '.coder/design/module-0002.md': MODULE_OK,
+      '.coder/modules.md': MODULES_OK,
+      '.coder/module-0001.md': MODULE_OK,
+      '.coder/module-0002.md': MODULE_OK,
     })
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
@@ -297,20 +295,20 @@ describe('modules in list', () => {
     assert.equal(report.summary.moduleFiles, 2)
     assert.equal(report.summary.optional, 2)
     assert.match(report.text, /可选 2/)
-    assert.doesNotMatch(report.text, /\.coder\/design\/module-0001\.md/)
+    assert.doesNotMatch(report.text, /\.coder\/module-0001\.md/)
   })
 
   it('索引登记但缺少详情、详情未登记、子模块缺失都会报错', async () => {
     const root = writeTree({
-      '.coder/design/modules.md': MODULES_OK,
-      '.coder/design/module-0001.md': MODULE_WITH_SUBMODULE,
+      '.coder/modules.md': MODULES_OK,
+      '.coder/module-0001.md': MODULE_WITH_SUBMODULE,
     })
     const report = await inspectDocs({ root })
     assert.equal(rules(report, 'module.file.missing').length, 1)
     assert.equal(rules(report, 'module.submodule.missing').length, 1)
 
     const orphanRoot = writeTree({
-      '.coder/design/module-0001.md': MODULE_OK,
+      '.coder/module-0001.md': MODULE_OK,
     })
     const orphan = await inspectDocs({ root: orphanRoot })
     assert.equal(rules(orphan, 'module.index.missing').length, 1)
@@ -318,26 +316,9 @@ describe('modules in list', () => {
 
   it('非法模块文件仍然报为非法文档', async () => {
     const root = writeTree({
-      '.coder/design/module-1.md': MODULE_OK,
+      '.coder/module-1.md': MODULE_OK,
     })
     const report = await inspectDocs({ root })
-    assert.deepEqual(report.illegal, ['.coder/design/module-1.md'])
-  })
-})
-
-describe('render modules', () => {
-  it('模块索引与存在的模块详情进入页面', async () => {
-    const root = writeTree({
-      '.coder/design/modules.md': MODULES_OK,
-      '.coder/design/module-0001.md': MODULE_OK,
-      '.coder/design/module-0002.md': MODULE_OK,
-    })
-    const result = await renderDesign({ root })
-    const html = readFileSync(result.output, 'utf8')
-    assert.match(html, /\.coder\/design\/modules\.md/)
-    assert.match(html, /\.coder\/design\/module-0001\.md/)
-    assert.match(html, /\.coder\/design\/module-0002\.md/)
-    assert.match(html, /ModuleEntry/)
-    assert.equal(result.healthy, true)
+    assert.deepEqual(report.illegal, ['.coder/module-1.md'])
   })
 })

@@ -99,12 +99,12 @@ function mount() {
  */
 function writeProject() {
   const root = mkdtempSync(join(tempRoot, 'project-'))
-  mkdirSync(join(root, '.coder', 'design'), { recursive: true })
-  writeFileSync(join(root, '.coder', 'design', 'file.md'), FILE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'architecture.md'), ARCHITECTURE_OK)
-  writeFileSync(join(root, '.coder', 'design', 'flow.md'), FLOW_OK)
-  writeFileSync(join(root, '.coder', 'design', 'data_structure.md'), DATA_OK)
-  writeFileSync(join(root, '.coder', 'design', 'modules.md'), MODULES_EMPTY)
+  mkdirSync(join(root, '.coder'), { recursive: true })
+  writeFileSync(join(root, '.coder', 'file.md'), FILE_OK)
+  writeFileSync(join(root, '.coder', 'architecture.md'), ARCHITECTURE_OK)
+  writeFileSync(join(root, '.coder', 'flow.md'), FLOW_OK)
+  writeFileSync(join(root, '.coder', 'data_structure.md'), DATA_OK)
+  writeFileSync(join(root, '.coder', 'modules.md'), MODULES_EMPTY)
   return root
 }
 
@@ -112,14 +112,11 @@ describe('plugin wiring', () => {
   it('插件名与工具名符合设计', () => {
     assert.equal(pluginName, 'coder')
     const { tools } = mount()
-    assert.deepEqual([...tools.keys()], ['list', 'render', 'lock', 'unlock', 'update'])
+    assert.deepEqual([...tools.keys()], ['list', 'lock', 'unlock', 'update'])
     const definition = tools.get('list')
     assert.equal(definition.name, 'list')
     assert.equal(definition.parameters.type, 'object')
     assert.deepEqual(Object.keys(definition.parameters.properties), ['root'])
-    const render = tools.get('render')
-    assert.equal(render.name, 'render')
-    assert.deepEqual(Object.keys(render.parameters.properties), ['root', 'out'])
     for (const name of ['lock', 'unlock']) {
       const tool = tools.get(name)
       assert.deepEqual(Object.keys(tool.parameters.properties), ['root', 'authorization'])
@@ -178,16 +175,16 @@ describe('list tool', () => {
 
   it('报告非法与缺失文档', async () => {
     const root = writeProject()
-    writeFileSync(join(root, '.coder', 'design', 'extra.md'), '# extra\n多余\n')
-    rmSync(join(root, '.coder', 'design', 'flow.md'))
+    writeFileSync(join(root, '.coder', 'extra.md'), '# extra\n多余\n')
+    rmSync(join(root, '.coder', 'flow.md'))
     const { tools } = mount()
     const tool = tools.get('list')
     const report = await tool.execute({ root })
     assert.equal(report.ok, false)
-    assert.deepEqual(report.illegal, ['.coder/design/extra.md'])
-    assert.deepEqual(report.missing, ['.coder/design/flow.md'])
-    assert.match(report.text, /非法文档：\n  \.coder\/design\/extra\.md/)
-    assert.match(report.text, /缺失文档：\n  \.coder\/design\/flow\.md/)
+    assert.deepEqual(report.illegal, ['.coder/extra.md'])
+    assert.deepEqual(report.missing, ['.coder/flow.md'])
+    assert.match(report.text, /非法文档：\n  \.coder\/extra\.md/)
+    assert.match(report.text, /缺失文档：\n  \.coder\/flow\.md/)
     assert.doesNotMatch(report.text, /文档：\n  \[/)
   })
 
@@ -195,33 +192,5 @@ describe('list tool', () => {
     const { tools } = mount()
     const tool = tools.get('list')
     await assert.rejects(() => tool.execute({ root: join(tempRoot, 'nope') }), /项目根目录不存在/)
-  })
-})
-
-describe('render tool', () => {
-  it('默认写到 dist/.coder/design.html', async () => {
-    const root = writeProject()
-    const { tools } = mount()
-    const tool = tools.get('render')
-    const result = await tool.execute({ root }, {})
-    assert.equal(result.ok, true)
-    assert.equal(result.output, join(root, 'dist', '.coder', 'design.html'))
-    assert.equal(result.healthy, true)
-    assert.ok(existsSync(result.output))
-  })
-
-  it('out 参数改变输出目录', async () => {
-    const root = writeProject()
-    const { tools } = mount()
-    const tool = tools.get('render')
-    const result = await tool.execute({ root, out: 'build' }, {})
-    assert.equal(result.output, join(root, 'build', 'design.html'))
-    assert.ok(existsSync(result.output))
-  })
-
-  it('root 不存在时作为工具失败抛出', async () => {
-    const { tools } = mount()
-    const tool = tools.get('render')
-    await assert.rejects(() => tool.execute({ root: join(tempRoot, 'nope') }, {}), /项目根目录不存在/)
   })
 })

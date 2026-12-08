@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-从 Host 的 tools 服务到五个工具，再向下经过扫描层和检查层；file.md 的通配覆盖项目文件并反向检查标题引用，模块文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示，render 复用扫描结果生成 HTML。
+从 Host 的 tools 服务到五个工具，再向下经过扫描层和检查层；file.md 的通配覆盖项目文件并反向检查标题引用，模块文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示。
 
 ```mermaid
 flowchart TB
@@ -10,7 +10,6 @@ flowchart TB
   end
   subgraph 工具层
     list["list 工具"]
-    render["render 工具"]
     lock["lock 工具"]
     unlock["unlock 工具"]
     update["update 工具"]
@@ -128,16 +127,4 @@ flowchart LR
   E --> F{大小超过阈值?}
   F -- 是 --> G[写入 hints 与提示段]
   F -- 否 --> H[跳过]
-```
-
-## 局部视角：渲染
-只回答「render 如何把文档变成 HTML」，扫描和检查复用全局图。
-
-```mermaid
-flowchart LR
-  A[render 调用] --> B[读取五份预期文档与模块详情]
-  B --> C[读取存在的模块详情]
-  C --> D[汇总诊断]
-  D --> E[生成 HTML]
-  E --> F[写入 dist/.coder/design.html]
 ```

@@ -2,7 +2,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 # DESIGN
 
-设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；`.coder/manifest.json` 是可选的配置。
+设计文档直接放在 `.coder/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；`.coder/manifest.json` 是可选的配置。
 
 ## file.md
 
@@ -47,7 +47,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 描述关键数据结构，用 `ts` 围栏和 TypeScript `interface` 表达。只记录跨模块传递的关键结构；解析器内部的行、围栏等中间结构留在代码里。
 
-## design/modules.md 与 design/module-NNNN.md
+## modules.md 与 module-NNNN.md
 
 模块文档是设计文档的枝干/叶子：`architecture.md` 是顶层设计，`modules.md` 是模块索引，`module-NNNN.md` 把复杂模块的架构、流程和数据结构拆出来。
 
@@ -96,7 +96,7 @@ export interface ModuleEntry {
 
 - `modules.md` 是预期文档；空文件合法，表示还没有需要拆分的模块。
 - `modules.md` 只用一级标题写 4 位模块编码；编码唯一，每个编码后面至少一行说明。
-- 模块索引里的每个编码都要有 `design/module-NNNN.md`；存在的模块详情也必须出现在索引里。
+- 模块索引里的每个编码都要有 `module-NNNN.md`；存在的模块详情也必须出现在索引里。
 - `module-NNNN.md` 必填 `# 架构`、`# 流程`、`# 数据结构`，可选 `# 子模块`；一级段落按这个顺序出现。
 - `# 架构` 的 `## 全局视角` 必须有说明和一张带 `subgraph` 的 Mermaid 图；`## 局部视角：<名称>` 可选，写了就按 architecture.md 的规则检查。
 - `# 流程` 和 `# 数据结构` 分别复用 flow.md、data_structure.md 的规则。
@@ -112,11 +112,11 @@ export interface ModuleEntry {
 
 - `largeCodeFileBytes` 是正整数，单位字节，默认 `20480`（20KB）；源码文件超过该值时 `list` 给出拆分提示。
 - JSON 不合法、顶层不是对象、出现未知键或值不是正整数时分别报 `manifest.invalid`、`manifest.unknown`、`manifest.value`。
-- 配置只影响 `list` 的大文件提示，不改变文档检查规则；`render` 不渲染 manifest.json。
+- 配置只影响 `list` 的大文件提示，不改变文档检查规则。
 
 ## lock.md
 
-`.coder/lock.md` 是锁状态文件，不是预期文档，`render` 不渲染它。
+`.coder/lock.md` 是锁状态文件，不是预期文档。
 
 - 第一行是固定声明：`.coder 被上锁，禁止直接修改文件，修改必须走 update。`
 - 第二行是 `sha256:<hex>`：递归遍历 `.coder/` 下除 `lock.md` 外的所有文件，按相对路径排序，逐个计算内容 sha256，把 hex 直接拼接后再计算 sha256。
@@ -128,19 +128,19 @@ export interface ModuleEntry {
 
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
 
 ### 预期文档
 
 | 文档 | 作用 |
 | --- | --- |
-| `.coder/design/file.md` | 目录与文件定义 |
-| `.coder/design/architecture.md` | 多视角架构图 |
-| `.coder/design/flow.md` | 主要场景流程 |
-| `.coder/design/data_structure.md` | 关键数据结构 |
-| `.coder/design/modules.md` | 模块索引 |
+| `.coder/file.md` | 目录与文件定义 |
+| `.coder/architecture.md` | 多视角架构图 |
+| `.coder/flow.md` | 主要场景流程 |
+| `.coder/data_structure.md` | 关键数据结构 |
+| `.coder/modules.md` | 模块索引 |
 
-`.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。`.coder/design/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
+`.coder/lock.md` 状态为 `lock`，不计入预期文档。`.coder/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
 ### 格式约定
 
@@ -180,12 +180,12 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - 每个 `ts` 围栏至少有一个 `interface <名称>` 声明；全篇的 interface 名称唯一。
 - 只描述跨模块的关键结构；局部临时结构留在代码里。
 
-#### design/modules.md 与 design/module-NNNN.md
+#### modules.md 与 module-NNNN.md
 
 - `modules.md` 可以留空；非空时只用一级标题写 `\d{4}` 模块编码，编码唯一、不能有正文前导。
 - 每个模块编码后面至少有一行说明；`##` 及其他标题级别报 `modules.heading.level`。
-- `modules.md` 里登记的每个编码都要有 `design/module-NNNN.md`，否则报 `module.file.missing`。
-- 存在的 `design/module-NNNN.md` 必须出现在 `modules.md` 里，否则报 `module.index.missing`。
+- `modules.md` 里登记的每个编码都要有 `module-NNNN.md`，否则报 `module.file.missing`。
+- 存在的 `module-NNNN.md` 必须出现在 `modules.md` 里，否则报 `module.index.missing`。
 - `module-NNNN.md` 的一级段落依次是 `# 架构`、`# 流程`、`# 数据结构`，`# 子模块` 可选；必填段落缺失、重复、未知或顺序错误都会报 `module.section.*`。
 - `# 架构` 至少有一个 `## 全局视角`，必须有说明和一张以 `flowchart`/`graph` 开头、包含 `subgraph` 的 Mermaid 图；`## 局部视角：<名称>` 可选，写了就按 architecture.md 的规则检查。
 - `# 流程` 按 flow.md 的规则检查：每个 `## <场景>` 至少一张非空 Mermaid 图。
@@ -225,19 +225,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `manifest`：生效的配置，包含 `largeCodeFileBytes`。
 - `ok`：没有非法文档、没有缺失文档、也没有任何诊断时为 `true`。
 
-## render
-
-`render` 把 `.coder/` 的五份预期文档和存在的模块详情渲染成一个 `design.html`。
-
-- 默认输出目录：`dist/.coder/`；文件名固定 `design.html`。
-- 调用参数 `out` 可以指定另一个输出目录。
-- 页面内嵌五份预期文档和 `design/module-NNNN.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，左侧是目录。
-- 页面不显示额外的状态或提示文案。
-- 页面在服务端预置全部被渲染文档的源码；脚本不可用时保留源码作为正文，脚本可用时升级为树表格 / Markdown / Mermaid。
-- Markdown 由 marked 渲染，Mermaid 图由 mermaid 渲染，两者从 jsDelivr 加载。
-- CDN 不可用时保留源码正文与图表源码。
-- 同样的文档得到同样的 HTML：不写时间戳，不读环境信息。
-
 ## lock
 
 `lock` 写入 `.coder/lock.md`：
@@ -264,7 +251,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 - `source` 必须位于项目根目录的 `tmp/` 下，是普通文件，使用 `/` 分隔；`delete: true` 的项不需要 `source`。
 - 使用 git 的项目在 file.md 中用 `# .git/**` 覆盖 git 目录，用 `# tmp/**` 覆盖暂存目录，避免覆盖检查把这些文件报成未描述。
-- `target` 是 `.coder/` 下的任意文件，例如 `.coder/design/flow.md`；`.coder/lock.md` 由工具维护，不能作为 target。
+- `target` 是 `.coder/` 下的任意文件，例如 `.coder/flow.md`；`.coder/lock.md` 由工具维护，不能作为 target。
 - 替换项的 `target` 可以已经存在，也可以缺失；缺失时创建它和必要的父目录。已存在时必须是普通文件。
 - 删除项的 `target` 必须已经存在且是普通文件；删除后父目录保留。
 - 同一目标只能出现一次。

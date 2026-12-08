@@ -5,4 +5,4 @@
 模块校验：模块索引、详情与子模块引用的确定性检查。
 
 # 0003
-工具与渲染：`list` / `render` / `lock` / `unlock` / `update` 工具与 `design.html` 生成，渲染时收录存在的模块详情。
+工具层：`list` / `lock` / `unlock` / `update` 工具与 `.coder` 文档的确定性读写。

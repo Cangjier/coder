@@ -40,10 +40,10 @@ export const DOCS_DIR = '.coder'
 
 /** 预期文档，相对于文档树目录。固化，不提供配置。 */
 export const EXPECTED_DOCS = Object.freeze([
-  'design/file.md',
-  'design/architecture.md',
-  'design/flow.md',
-  'design/data_structure.md',
+  'file.md',
+  'architecture.md',
+  'flow.md',
+  'data_structure.md',
   MODULES_DOC,
 ])
 
@@ -583,7 +583,7 @@ export async function collectLargeFileHints(root, files, threshold) {
  * 拼一个展示用路径。
  *
  * @param {string} relative - 相对路径；空串表示文档树根。
- * @returns {string} 例如 `.coder/design/file.md`。
+ * @returns {string} 例如 `.coder/file.md`。
  */
 function displayPath(relative) {
   return relative === '' ? DOCS_DIR : `${DOCS_DIR}/${relative}`
@@ -830,7 +830,7 @@ export async function inspectDocs({ root }) {
           entry.doc,
           entry.line,
           'module.file.missing',
-          `模块索引登记了 ${entry.code}，但 ${DOCS_DIR}/design/module-${entry.code}.md 不存在。`,
+          `模块索引登记了 ${entry.code}，但 ${DOCS_DIR}/module-${entry.code}.md 不存在。`,
         ),
       )
     }
@@ -843,7 +843,7 @@ export async function inspectDocs({ root }) {
           file.doc,
           1,
           'module.index.missing',
-          `模块文件 ${file.code} 没有出现在 ${DOCS_DIR}/design/modules.md 中。`,
+          `模块文件 ${file.code} 没有出现在 ${DOCS_DIR}/modules.md 中。`,
         ),
       )
     }
@@ -854,7 +854,7 @@ export async function inspectDocs({ root }) {
             submodule.doc,
             submodule.line,
             'module.submodule.missing',
-            `子模块 ${submodule.code} 没有对应的 ${DOCS_DIR}/design/module-${submodule.code}.md。`,
+            `子模块 ${submodule.code} 没有对应的 ${DOCS_DIR}/module-${submodule.code}.md。`,
           ),
         )
       }
