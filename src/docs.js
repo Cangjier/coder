@@ -9,8 +9,7 @@
  * 共用同一套检查；
  * 所以只做能够机械判定的检查：标题路径是否合法、同一路径是否重复、说明是否
  * 为空、是否有反向表述、视角是否有图、场景是否有 mermaid 图、数据结构是否用
- * ts interface 表达、诊断码与作用范围是否合法、步骤格式与编号、文件通配范围
- * 是否命中、模块索引与详情是否成对。
+ * ts interface 表达、文件通配范围是否命中、模块索引与详情是否成对。
  * 判不了的（例如图是否真的描述了代码、任务是否真的完成）不猜，也不报。
  *
  * 文档目录、预期文档和格式规则都是固化的，不接受配置。
@@ -22,7 +21,6 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
 import { validateArchitecture, validateData, validateFlow } from './design.js'
-import { DIAGNOSIS_DOCS, diagnosisSeverity, inspectDiagnosis } from './diagnosis.js'
 import { matchGlob } from './glob.js'
 import { LOCK_DECLARATION, LOCK_RELATIVE, hashCoder, readLock } from './lock.js'
 import { analyzeMarkdown } from './markdown.js'
@@ -47,7 +45,6 @@ export const EXPECTED_DOCS = Object.freeze([
   'design/flow.md',
   'design/data_structure.md',
   MODULES_DOC,
-  ...DIAGNOSIS_DOCS,
 ])
 
 /** 会被当作 Markdown 诊断的扩展名。 */
@@ -102,15 +99,12 @@ export class CoderError extends Error {
 /**
  * 根据文档路径推断它属于哪一类格式。
  *
- * 设计文档用 basename 判断；诊断文档按完整相对路径判断，避免其他目录里同名
- * 的 error.md / warn.md 被误认。
+ * 设计文档用 basename 判断。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'lock'|'generic'} 文档类型。
  */
 export function kindOf(relative) {
-  if (relative === 'diagnosis/error.md') return 'diagnosis-error'
-  if (relative === 'diagnosis/warn.md') return 'diagnosis-warn'
   const moduleKind = moduleKindOf(relative)
   if (moduleKind !== null) return moduleKind
   const base = path.posix.basename(relative).toLowerCase()
@@ -415,14 +409,11 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'diagnosis-error'|'diagnosis-warn'|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'lock'|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
 export function validateDocument(doc, text, kind, files) {
-  if (kind === 'diagnosis-error' || kind === 'diagnosis-warn') {
-    return inspectDiagnosis(doc, text, diagnosisSeverity(kind), files).diagnostics
-  }
   if (kind === 'modules') return inspectModules(doc, text).diagnostics
   if (kind.startsWith('module-')) {
     return inspectModule(doc, text, kind.slice('module-'.length)).diagnostics
@@ -620,20 +611,6 @@ function formatReport(report) {
     lines.push('缺失文档：')
     for (const item of report.missing) lines.push(`  ${item}`)
   }
-  if (report.diagnoses.length > 0) {
-    lines.push('')
-    lines.push('诊断码：')
-    for (const item of report.diagnoses) {
-      const scope =
-        item.scopeKind === 'global'
-          ? '全局'
-          : item.scopeKind === 'glob'
-            ? `${item.scope}（命中 ${item.matches ?? '未检查'} 个文件）`
-            : '作用范围无效'
-      const method = item.method ?? '诊断方式无效'
-      lines.push(`  ${item.code} [${item.severity}] ${scope}｜诊断方式 ${method}｜步骤 ${item.steps.length}`)
-    }
-  }
   if (report.modules.length > 0) {
     lines.push('')
     lines.push('模块：')
@@ -694,7 +671,6 @@ export async function inspectDocs({ root }) {
 
   const docsRoot = path.resolve(absoluteRoot, DOCS_DIR)
   const diagnostics = []
-  const diagnoses = []
   const modules = []
   const moduleDocs = []
   let docsRootExists = false
@@ -819,11 +795,7 @@ export async function inspectDocs({ root }) {
     })
     if (text === null) continue
     const kind = kindOf(relative)
-    if (kind === 'diagnosis-error' || kind === 'diagnosis-warn') {
-      const result = inspectDiagnosis(doc, text, diagnosisSeverity(kind), await ensureAllFiles())
-      diagnostics.push(...result.diagnostics)
-      diagnoses.push(...result.codes)
-    } else if (kind === 'modules') {
+    if (kind === 'modules') {
       const result = inspectModules(doc, text)
       diagnostics.push(...result.diagnostics)
       modules.push(...result.entries)
@@ -968,7 +940,6 @@ export async function inspectDocs({ root }) {
     optional: documents.filter((document) => document.status === 'optional').length,
     missing: missing.length,
     diagnostics: diagnostics.length,
-    codes: diagnoses.length,
     modules: modules.length,
     moduleFiles: moduleDocs.length,
     hints: hints.length,
@@ -985,7 +956,6 @@ export async function inspectDocs({ root }) {
     illegal,
     missing,
     diagnostics,
-    diagnoses,
     modules,
     moduleDocs,
     hints,

@@ -8,7 +8,6 @@
  * - architecture.md / flow.md 渲染成 Markdown，Mermaid 图由浏览器绘制；
  * - data_structure.md 渲染成 Markdown，TypeScript 代码块按原文展示；
  * - modules.md 与 module-NNNN.md 渲染成 Markdown；
- * - diagnosis/error.md 与 warn.md 渲染成 Markdown 诊断码目录；
  * - 不显示状态卡、页脚、说明文案或回退提示。
  *
  * Markdown 由 `marked` 渲染，Mermaid 由 `mermaid` 渲染，两者从 jsDelivr
@@ -558,8 +557,7 @@ ${renderFallbackSections(docs)}
     var body = document.createElement('div')
     body.className = 'markdown'
     try {
-      var diagnosis = doc.kind === 'diagnosis-error' || doc.kind === 'diagnosis-warn'
-      body.innerHTML = window.marked.parse(doc.content, { gfm: true, breaks: diagnosis })
+      body.innerHTML = window.marked.parse(doc.content, { gfm: true })
     } catch (error) {
       return
     }

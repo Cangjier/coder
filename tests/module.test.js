@@ -121,8 +121,6 @@ function writeTree(files) {
     '.coder/design/flow.md': FLOW_OK,
     '.coder/design/data_structure.md': DATA_OK,
     '.coder/design/modules.md': '',
-    '.coder/diagnosis/error.md': '',
-    '.coder/diagnosis/warn.md': '',
     'src/main.ts': 'export const value = 1\n',
     ...files,
   }
@@ -294,7 +292,7 @@ describe('modules in list', () => {
     })
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
-    assert.equal(report.summary.expected, 7)
+    assert.equal(report.summary.expected, 5)
     assert.equal(report.summary.modules, 2)
     assert.equal(report.summary.moduleFiles, 2)
     assert.equal(report.summary.optional, 2)

@@ -5,10 +5,9 @@
  *
  *   list    扫描项目根目录下的 `.coder/` 文档树，罗列全部文档，标出非法和
  *           缺失的预期文档，并按 `docs/design.md` 的格式约定逐份诊断；
- *           诊断码的作用范围、步骤格式与文件通配会被检查，模块索引会和详情
- *           文件交叉检查；上锁时还会校验 lock.md 的 hash。
+ *           模块索引会和详情文件交叉检查；上锁时还会校验 lock.md 的 hash。
  *
- *   render  把 `.coder/` 的设计、诊断文档和存在的模块详情渲染成
+ *   render  把 `.coder/` 的设计文档和存在的模块详情渲染成
  *           一个 `design.html`，默认写到 `dist/.coder/design.html`；页面内嵌文档正文。
  *
  *   lock    写入 `.coder/lock.md`，记录当前 hash 与用户授权原文。

@@ -2,7 +2,7 @@ coder 的设计目标是提供一系列确定性工具，驱动 dsh 实现符合
 
 # DESIGN
 
-设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；诊断文档在 `.coder/diagnosis/` 下，包括 `error.md` 和 `warn.md`；`.coder/manifest.json` 是可选的配置。
+设计文档在 `.coder/design/` 下，包括 `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` 和可选的 `module-NNNN.md`；`.coder/manifest.json` 是可选的配置。
 
 ## file.md
 
@@ -70,7 +70,7 @@ flowchart TB
     A[扫描]
   end
 ```
-## 局部视角：诊断
+## 局部视角：校验
 可选，模块需要时再写。
 ```mermaid
 flowchart LR
@@ -102,55 +102,6 @@ export interface ModuleEntry {
 - `# 流程` 和 `# 数据结构` 分别复用 flow.md、data_structure.md 的规则。
 - `# 子模块` 用 `## 0002` 加说明表达；子模块编码必须指向存在的模块，不能引用自己，也不能重复。
 
-## diagnosis/error.md 与 warn.md
-
-诊断文档描述项目自己的诊断码。
-
-```md
-# E0001
-
-作用范围：全局
-
-诊断方式：静态代码审查
-
-步骤1：查看 [src/**] 入口代码，如果缺少导出，则认定为 E0001，否则继续。
-
-步骤2：查看 [src/**] 注册代码，如果未注册，则认定为 E0001，否则继续。
-```
-
-运行时诊断使用日志审查，步骤里插入 `ts` 伪代码，再查看日志：
-
-````md
-# E0002
-
-作用范围：全局
-
-诊断方式：运行时日志审查
-
-步骤1：在 [src/**] 校验处，插入日志：
-
-```ts
-console.log({ recorded, current })
-```
-
-步骤2：查看日志，如果 recorded 与 current 不一致，则认定为 E0002，否则继续。
-````
-
-- `error.md` 的诊断码以 `E` 开头，`warn.md` 的诊断码以 `W` 开头。
-- 数字部分固定 4 位，所以合法形式是 `E0001`、`W0001`；`E001`、`E00001`、`e0001` 都不合法。
-- `作用范围` 只能是 `全局`，或相对于项目根目录的文件路径通配；通配写法与 `file.md` 相同。
-- 每个诊断码恰好有一个 `诊断方式：静态代码审查` 或 `诊断方式：运行时日志审查`。
-- 静态代码审查的每个步骤必须写成：
-  `步骤N：查看 [文件通配] 代码位置描述，如果 ...，则 ...，否则 ...`
-- 运行时日志审查的步骤有两种：
-  - `步骤N：在 [文件通配] 代码位置描述，插入日志：`，后面紧跟一个非空的 `ts`/`typescript` 围栏；
-  - `步骤N：查看日志，如果 ...，则 ...，否则 ...`
-- 步骤编号从 `步骤1` 开始连续递增；同一种诊断方式下不允许跳号或重号。
-- 步骤里的文件通配由 `list` 校验；作用范围是文件通配时，也要求至少命中一个项目文件。
-- 诊断文档可以留空：还没有需要固化的诊断码时，`error.md` 和 `warn.md` 保持空文件即可；写诊断码时从 `# E0001` / `# W0001` 开始。
-- 诊断文档只用 `#` 写诊断码；作用范围、诊断方式和步骤都写成普通行，第一个诊断码之前不能有正文。
-- 步骤内容是自然语言，`list` 检查格式、编号、通配命中和日志围栏，不执行步骤，也不判断步骤是否足够详细。
-
 ## manifest.json
 
 `.coder/manifest.json` 是可选配置，空文件等同默认值。目前只支持一个键：
@@ -177,7 +128,7 @@ console.log({ recorded, current })
 
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。`diagnosis/error.md` 和 `warn.md` 会检查诊断码前缀、4 位数字、作用范围、诊断方式、步骤格式和编号；文件通配形式的作用范围以及步骤里的文件通配必须至少命中一个项目文件。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`design/module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
 
 ### 预期文档
 
@@ -188,8 +139,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 | `.coder/design/flow.md` | 主要场景流程 |
 | `.coder/design/data_structure.md` | 关键数据结构 |
 | `.coder/design/modules.md` | 模块索引 |
-| `.coder/diagnosis/error.md` | E 开头的错误诊断码 |
-| `.coder/diagnosis/warn.md` | W 开头的警告诊断码 |
 
 `.coder/lock.md` 状态为 `lock`，不计入预期文档，也不渲染。`.coder/design/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
@@ -243,25 +192,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `# 数据结构` 按 data_structure.md 的规则检查：每个 `## <名称>` 至少一个非空 `ts` 围栏，并含 `interface`。
 - `# 子模块` 用 `## NNNN` 加说明表达；编码必须是 4 位数字、不能引用自己、不能重复，且必须指向存在的模块文件，否则报 `module.submodule.*`。
 
-#### diagnosis/error.md 与 warn.md
-
-- 文档由一级标题的诊断码组成，例如 `# E0001`；`error.md` 只允许 `E\d{4}`，`warn.md` 只允许 `W\d{4}`。
-- 同一份文档里诊断码不能重复。
-- 每个诊断码必须有一个 `作用范围：全局` 或 `作用范围：<文件路径通配>`，且写在诊断方式和步骤之前。
-- 每个诊断码必须有一个 `诊断方式：静态代码审查` 或 `诊断方式：运行时日志审查`，且写在步骤之前。
-- 静态代码审查的步骤必须匹配：
-  `步骤N：查看 [文件通配] 代码位置描述，如果 ...，则 ...，否则 ...`
-- 运行时日志审查的步骤必须是以下两种之一：
-  - `步骤N：在 [文件通配] 代码位置描述，插入日志：`，后面紧跟一个非空的 `ts`/`typescript` 代码围栏；
-  - `步骤N：查看日志，如果 ...，则 ...，否则 ...`
-- 步骤编号从 `步骤1` 开始连续递增；跳号或重号报 `diagnosis.step.number`。
-- 步骤里的文件通配必须合法，并至少命中一个项目文件；否则报 `diagnosis.step.glob` 或 `diagnosis.step.no-match`。
-- 插入日志缺少 `ts` 围栏报 `diagnosis.step.log-missing`；围栏语言不是 `ts`/`typescript` 报 `diagnosis.step.log-lang`；内容为空报 `diagnosis.step.log-empty`。
-- 诊断文档只用 `#` 写诊断码；`##` 标题报 `diagnosis.heading.level`，其他正文行报 `diagnosis.body`。
-- 第一个诊断码之前不能有正文。
-- 作用范围、诊断方式和每个步骤之间空一行，Markdown 才会逐行显示。
-- 步骤内容是自然语言，`list` 只检查格式、编号、通配命中和日志围栏，不执行步骤，也不判断步骤是否足够详细。
-
 #### manifest.json
 
 - 文件可选；不存在或为空时使用默认配置。
@@ -291,19 +221,17 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `summary.optional`：存在的可选文档数量。
 - `text`：只打印各类数量，不罗列全部文档路径；非法与缺失文档的路径单独列出。
 - `diagnostics`：每条诊断包含 `doc`、`line`（能定位时）、`rule` 与 `message`。
-- `diagnoses`：两份诊断文档里解析出的诊断码，包含 `code`、`severity`、`scope`、`scopeKind`、`method`、`steps`、`matches`。
-- `summary.codes`：解析出的诊断码数量。
 - `hints`：提示列表，`kind: 'large-code'` 含 `path`、`bytes`、`threshold`，`kind: 'unused-glob'` 含 `doc`、`line`、`path`；`summary.hints` 是提示数量，不影响 `ok`。
 - `manifest`：生效的配置，包含 `largeCodeFileBytes`。
 - `ok`：没有非法文档、没有缺失文档、也没有任何诊断时为 `true`。
 
 ## render
 
-`render` 把 `.coder/` 的七份预期文档和存在的模块详情渲染成一个 `design.html`。
+`render` 把 `.coder/` 的五份预期文档和存在的模块详情渲染成一个 `design.html`。
 
 - 默认输出目录：`dist/.coder/`；文件名固定 `design.html`。
 - 调用参数 `out` 可以指定另一个输出目录。
-- 页面内嵌七份预期文档和 `design/module-NNNN.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，diagnosis/error.md 与 warn.md 渲染为 Markdown 诊断码目录，左侧是目录。
+- 页面内嵌五份预期文档和 `design/module-NNNN.md`；file.md 渲染为可折叠的树表格，目录行可展开/收起，层级用缩进引导线；architecture.md 和 flow.md 渲染为 Markdown 与 Mermaid 图，data_structure.md 渲染为 Markdown 与 TypeScript 代码块，modules.md 与模块详情渲染为 Markdown，左侧是目录。
 - 页面不显示额外的状态或提示文案。
 - 页面在服务端预置全部被渲染文档的源码；脚本不可用时保留源码作为正文，脚本可用时升级为树表格 / Markdown / Mermaid。
 - Markdown 由 marked 渲染，Mermaid 图由 mermaid 渲染，两者从 jsDelivr 加载。
@@ -336,7 +264,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 - `source` 必须位于项目根目录的 `tmp/` 下，是普通文件，使用 `/` 分隔；`delete: true` 的项不需要 `source`。
 - 使用 git 的项目在 file.md 中用 `# .git/**` 覆盖 git 目录，用 `# tmp/**` 覆盖暂存目录，避免覆盖检查把这些文件报成未描述。
-- `target` 是 `.coder/` 下的任意文件，例如 `.coder/design/flow.md` 或 `.coder/diagnosis/error.md`；`.coder/lock.md` 由工具维护，不能作为 target。
+- `target` 是 `.coder/` 下的任意文件，例如 `.coder/design/flow.md`；`.coder/lock.md` 由工具维护，不能作为 target。
 - 替换项的 `target` 可以已经存在，也可以缺失；缺失时创建它和必要的父目录。已存在时必须是普通文件。
 - 删除项的 `target` 必须已经存在且是普通文件；删除后父目录保留。
 - 同一目标只能出现一次。

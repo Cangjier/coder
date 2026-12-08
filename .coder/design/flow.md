@@ -26,25 +26,6 @@ flowchart LR
   K -- 是 --> I[通过]
   G -- 是 --> I
 ```
-## 检查诊断码
-在 list 时解析 error.md 和 warn.md，校验编码、作用范围、诊断方式、步骤格式与编号；作用范围是文件通配时，以及步骤里的文件通配，都必须至少命中一个项目文件。
-
-```mermaid
-flowchart TD
-  A[读取诊断文档] --> B[按 # 分段解析诊断码]
-  B --> C[校验 E/W 前缀与 4 位数字]
-  C --> D[读取作用范围]
-  D --> E{全局还是通配?}
-  E -- 全局 --> F[记录全局诊断码]
-  E -- 通配 --> G[用项目文件匹配]
-  G --> H{至少命中一个?}
-  H -- 否 --> I[报 diagnosis.scope.no-match]
-  H -- 是 --> J[记录命中数]
-  F --> K[校验诊断方式、步骤格式与编号]
-  I --> K
-  J --> K
-  K --> L[写入 diagnoses]
-```
 ## 检查模块文档
 list 解析 modules.md 和存在的 module-NNNN.md，校验模块编码、架构/流程/数据结构分段、子模块引用，以及索引与详情文件是否成对。
 
@@ -125,11 +106,11 @@ flowchart TD
   G -- 调整 --> I[checkpoint + 按 branch 新建分支 + 提交]
 ```
 ## 渲染文档
-把七份预期文档和存在的模块详情渲染成一个 HTML 页面。
+把五份预期文档和存在的模块详情渲染成一个 HTML 页面。
 
 ```mermaid
 flowchart LR
-  A[render 调用] --> B[读取 .coder/design 与 diagnosis]
+  A[render 调用] --> B[读取 .coder/design]
   B --> C[读取存在的模块详情]
   C --> D[汇总诊断]
   D --> E[生成 HTML]

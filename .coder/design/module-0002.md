@@ -1,39 +1,26 @@
 # 架构
 ## 全局视角
-诊断与模块校验把文档文本解析成条目，再检查编码、字段、作用范围与交叉引用；它只依赖项目文件列表，不执行诊断步骤，也不判断任务是否真的完成。
+模块校验把模块索引与详情文件解析成条目，再检查编码、说明、分段与交叉引用；它只依赖项目文件列表，不执行模块内容，也不判断模块是否真的实现。
 ```mermaid
 flowchart TB
   subgraph 输入
     text["文档正文"]
-    files["项目文件列表"]
   end
   subgraph 解析
-    diag["诊断码解析"]
-    module["模块索引与子模块"]
+    index["模块索引解析"]
+    module["模块详情解析"]
   end
   subgraph 输出
-    codes["diagnoses"]
     modules["modules / moduleDocs"]
   end
-  text --> diag
+  text --> index
   text --> module
-  files --> diag
-  diag --> codes
+  index --> modules
   module --> modules
 ```
 # 流程
-## 检查诊断码
-诊断码按一级标题分段，校验前缀、作用范围、诊断方式和步骤；作用范围与步骤里的通配必须命中项目文件。
-```mermaid
-flowchart TD
-  A[读取 error.md / warn.md] --> B[解析 # E0001 / # W0001]
-  B --> C[校验编码、作用范围与诊断方式]
-  C --> D[校验步骤格式与编号]
-  D --> E[匹配项目文件]
-  E --> F[写入 diagnoses]
-```
 ## 检查模块
-模块索引按一级标题编码分段，并检查索引与详情是否成对、子模块引用是否存在。
+模块索引按一级标题编码分段，详情文件按一级段落检查；交叉检查索引与详情是否成对、子模块引用是否存在。
 ```mermaid
 flowchart TD
   A[读取 modules.md] --> B[解析模块一级标题编码]
@@ -42,15 +29,12 @@ flowchart TD
   C -- 是 --> E[写入 modules / moduleDocs]
 ```
 # 数据结构
-## 诊断摘要
-诊断码条目记录作用范围、诊断方式和步骤命中数。
+## 模块摘要
+模块条目记录编码、说明与子模块引用数。
 ```ts
-export interface DiagnosisSummary {
+export interface ModuleSummary {
   code: string
-  severity: 'error' | 'warn'
-  scope: string | null
-  method: string | null
-  steps: number
-  matches: number | null
+  description: string
+  submodules: number
 }
 ```

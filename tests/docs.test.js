@@ -47,23 +47,6 @@ flowchart TD
 \`\`\`
 `
 
-const ERROR_OK = `# E0001
-作用范围：全局
-诊断方式：静态代码审查
-步骤1：查看 [**] 入口代码，如果缺少导出，则认定为 E0001，否则继续。
-步骤2：查看 [**] 注册代码，如果工具未注册，则认定为 E0001，否则继续。
-`
-
-const WARN_OK = `# W0001
-作用范围：全局
-诊断方式：运行时日志审查
-步骤1：在 [**] 检查点，插入日志：
-\`\`\`ts
-console.log('warn')
-\`\`\`
-步骤2：查看日志，如果出现警告，则认定为 W0001，否则继续。
-`
-
 const DATA_OK = `# 数据结构
 ## 诊断
 诊断条目。
@@ -119,8 +102,6 @@ function writeValidTree() {
     '.coder/design/flow.md': FLOW_OK,
     '.coder/design/data_structure.md': DATA_OK,
     '.coder/design/modules.md': MODULES_EMPTY,
-    '.coder/diagnosis/error.md': ERROR_OK,
-    '.coder/diagnosis/warn.md': WARN_OK,
   })
 }
 
@@ -146,19 +127,19 @@ describe('inspectDocs', () => {
     assert.deepEqual(report.illegal, [])
     assert.deepEqual(report.missing, [])
     assert.deepEqual(report.diagnostics, [])
-    assert.equal(report.summary.expected, 7)
-    assert.equal(report.summary.found, 7)
+    assert.equal(report.summary.expected, 5)
+    assert.equal(report.summary.found, 5)
     assert.match(report.text, /所有文档齐全且格式正确/)
   })
 
   it('text 只打印数量，不罗列文档路径', async () => {
     const report = await inspect(writeValidTree())
-    assert.match(report.text, /预期 7｜找到 7｜可选 0/)
+    assert.match(report.text, /预期 5｜找到 5｜可选 0/)
     assert.doesNotMatch(report.text, /文档：/)
     assert.doesNotMatch(report.text, /\[ok\]|\[optional\]|\[missing\]|\[illegal\]/)
     // 结构化结果仍然包含每份文档。
     assert.ok(report.documents.some((document) => document.path === '.coder/design/flow.md'))
-    assert.equal(report.documents.length, 7)
+    assert.equal(report.documents.length, 5)
   })
 
   it('把预期之外的文档标为非法文档', async () => {
@@ -169,8 +150,6 @@ describe('inspectDocs', () => {
         '.coder/design/flow.md': FLOW_OK,
         '.coder/design/data_structure.md': DATA_OK,
         '.coder/design/modules.md': MODULES_EMPTY,
-        '.coder/diagnosis/error.md': ERROR_OK,
-        '.coder/diagnosis/warn.md': WARN_OK,
         '.coder/design/extra.md': '# extra\n多余文档\n',
         '.coder/design/notes.txt': 'not markdown',
       }),
@@ -191,8 +170,6 @@ describe('inspectDocs', () => {
       '.coder/design/architecture.md': ARCHITECTURE_OK,
       '.coder/design/data_structure.md': DATA_OK,
       '.coder/design/modules.md': MODULES_EMPTY,
-      '.coder/diagnosis/error.md': ERROR_OK,
-      '.coder/diagnosis/warn.md': WARN_OK,
     })
     const report = await inspect(root)
     assert.equal(report.ok, false)
@@ -202,29 +179,11 @@ describe('inspectDocs', () => {
     assert.match(report.text, /缺失文档：\n  \.coder\/design\/flow\.md/)
   })
 
-  it('空诊断文档表示还没有诊断码，不算缺失也不产生诊断', async () => {
-    const root = writeTree({
-      '.coder/design/file.md': FILE_OK,
-      '.coder/design/architecture.md': ARCHITECTURE_OK,
-      '.coder/design/flow.md': FLOW_OK,
-      '.coder/design/data_structure.md': DATA_OK,
-      '.coder/design/modules.md': MODULES_EMPTY,
-      '.coder/diagnosis/error.md': '',
-      '.coder/diagnosis/warn.md': '',
-    })
-    const report = await inspect(root)
-    assert.equal(report.ok, true)
-    assert.deepEqual(report.missing, [])
-    assert.deepEqual(report.diagnostics, [])
-    assert.equal(report.summary.found, 7)
-    assert.equal(report.summary.codes, 0)
-  })
-
   it('docs 目录不存在时把全部预期文档列为缺失', async () => {
     const root = mkdtempSync(join(tempRoot, 'empty-'))
     const report = await inspect(root)
     assert.equal(report.docsRootExists, false)
-    assert.equal(report.missing.length, 7)
+    assert.equal(report.missing.length, 5)
     assert.equal(report.ok, false)
     assert.match(report.text, /不存在/)
   })
@@ -243,8 +202,6 @@ describe('inspectDocs', () => {
       '.coder/design/flow.md': FLOW_OK,
       '.coder/design/data_structure.md': DATA_OK,
       '.coder/design/modules.md': MODULES_EMPTY,
-      '.coder/diagnosis/error.md': ERROR_OK,
-      '.coder/diagnosis/warn.md': WARN_OK,
       'README.md': '# hello\n',
       'extra.txt': 'x',
     })
@@ -622,8 +579,6 @@ describe('file.md 反向校验', () => {
     '.coder/design/flow.md': FLOW_OK,
     '.coder/design/data_structure.md': DATA_OK,
     '.coder/design/modules.md': MODULES_EMPTY,
-    '.coder/diagnosis/error.md': '',
-    '.coder/diagnosis/warn.md': '',
     'src/main.ts': 'export const value = 1\n',
   }
 
@@ -699,8 +654,6 @@ describe('manifest 与大文件提示', () => {
     '.coder/design/flow.md': FLOW_OK,
     '.coder/design/data_structure.md': DATA_OK,
     '.coder/design/modules.md': MODULES_EMPTY,
-    '.coder/diagnosis/error.md': '',
-    '.coder/diagnosis/warn.md': '',
   }
 
   it('默认 20KB 阈值提示大代码文件，且不影响 ok', async () => {
@@ -794,8 +747,6 @@ describe('fixed document set', () => {
     'design/flow.md',
     'design/data_structure.md',
     'design/modules.md',
-    'diagnosis/error.md',
-    'diagnosis/warn.md',
   ])
   })
 })

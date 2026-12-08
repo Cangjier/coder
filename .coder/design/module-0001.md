@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-文档检查从项目根目录出发，扫描 `.coder` 下的全部文件，比对预期文档与可选白名单，再把每份 Markdown 交给对应的结构检查器；同时读取可选的 manifest.json，对超过阈值的大代码文件给出拆分提示。诊断与模块校验是检查层里的子模块。
+文档检查从项目根目录出发，扫描 `.coder` 下的全部文件，比对预期文档与可选白名单，再把每份 Markdown 交给对应的结构检查器；同时读取可选的 manifest.json，对超过阈值的大代码文件给出拆分提示。模块校验是检查层里的子模块。
 ```mermaid
 flowchart TB
   subgraph 入口
@@ -12,7 +12,6 @@ flowchart TB
   end
   subgraph 检查
     design["设计文档检查"]
-    diagnosis["诊断与模块检查"]
     module["模块文档检查"]
     coverage["file.md 覆盖检查"]
     hint["大文件提示"]
@@ -24,12 +23,10 @@ flowchart TB
   list --> walk
   walk --> expected
   expected --> design
-  expected --> diagnosis
   expected --> module
   walk --> hint
   design --> coverage
   design --> report
-  diagnosis --> report
   module --> report
   coverage --> report
   hint --> report
@@ -41,7 +38,6 @@ flowchart TB
 flowchart LR
   A[相对路径] --> B{类型}
   B -- 设计文档 --> C[design.js]
-  B -- 诊断 --> D[diagnosis.js]
   B -- 模块 --> E[module.js]
   B -- 其他 --> G[非法文档]
 ```
@@ -91,4 +87,4 @@ export interface DocumentDiagnostic {
 ```
 # 子模块
 ## 0002
-诊断与模块校验：诊断码与模块索引的确定性检查。
+模块校验：模块索引、详情与子模块引用的确定性检查。

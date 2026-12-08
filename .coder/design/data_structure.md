@@ -1,6 +1,6 @@
 # 数据结构
 
-只记录跨模块传递的关键结构：诊断、诊断码、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
+只记录跨模块传递的关键结构：诊断、模块条目、大文件提示、manifest 配置、文档条目、检查报告，以及渲染的输入与结果。解析器内部的行、围栏等中间结构留在代码里，由 `src/markdown.js` 自己维护。
 
 ## 诊断
 
@@ -19,50 +19,6 @@ export interface Diagnostic {
   severity: DiagnosticSeverity
   /** 给人看的原因与改法 */
   message: string
-}
-```
-
-## 诊断码
-
-诊断文档解析出的诊断码；`list` 用它展示编码、作用范围、诊断方式、步骤和文件通配命中数。
-
-```ts
-export type DiagnosisSeverity = 'error' | 'warn'
-
-export type DiagnosisMethod = '静态代码审查' | '运行时日志审查'
-
-export type DiagnosisStepKind = '静态' | '插入日志' | '查看日志'
-
-export interface DiagnosisStep {
-  /** 步骤N 的 N */
-  number: number
-  /** 步骤所在行 */
-  line: number
-  kind: DiagnosisStepKind
-  /** 步骤里的文件通配；查看日志步骤为 null */
-  glob: string | null
-  /** 文件通配命中的项目文件数；全局或未检查时为 null */
-  matches: number | null
-  /** 插入日志步骤是否带了 ts 围栏 */
-  log: boolean
-}
-
-export interface DiagnosisCode {
-  /** 展示用文档路径，例如 .coder/diagnosis/error.md */
-  doc: string
-  /** 诊断码标题所在行 */
-  line: number
-  /** E0001 或 W0001 */
-  code: string
-  severity: DiagnosisSeverity
-  /** 全局或文件路径通配；作用范围无效时为 null */
-  scope: string | null
-  scopeKind: 'global' | 'glob' | null
-  /** 静态代码审查或运行时日志审查；无效时为 null */
-  method: DiagnosisMethod | null
-  steps: DiagnosisStep[]
-  /** 文件通配命中的项目文件数；全局或未检查时为 null */
-  matches: number | null
 }
 ```
 
@@ -146,8 +102,6 @@ export type DocumentKind =
   | 'data'
   | 'modules'
   | `module-${string}`
-  | 'diagnosis-error'
-  | 'diagnosis-warn'
   | 'lock'
   | 'generic'
 
@@ -185,8 +139,6 @@ export interface Summary {
   missing: number
   /** 诊断条数 */
   diagnostics: number
-  /** 解析出的诊断码数量 */
-  codes: number
   /** 模块索引条目数 */
   modules: number
   /** 存在的模块详情数 */
@@ -211,8 +163,6 @@ export interface Report {
   /** 缺失文档的展示用路径 */
   missing: string[]
   diagnostics: Diagnostic[]
-  /** 两份诊断文档解析出的诊断码 */
-  diagnoses: DiagnosisCode[]
   /** modules.md 解析出的模块索引 */
   modules: ModuleEntry[]
   /** 存在的模块详情 */
@@ -231,7 +181,7 @@ export interface Report {
 
 ## 渲染
 
-渲染接收七份预期文档与存在的模块详情。输出页面路径、字节数和当前的检查状态。
+渲染接收五份预期文档与存在的模块详情。输出页面路径、字节数和当前的检查状态。
 
 ```ts
 export interface RenderDocument {
