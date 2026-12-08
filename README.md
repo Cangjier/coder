@@ -1,11 +1,10 @@
 # Coder
 
-Coder 是一个 DSH Host 插件，提供两个确定性工具：
+Coder 是一个 DSH Host 插件，提供一个确定性工具：
 
 - `list`：检查项目的 `.coder/` 文档树与模块索引。
-- `update`：用 `tmp/` 下的源文件替换 `.coder` 下的文档，或删除文档；校验后直接执行。
 
-它不生成设计内容，也不调用模型：`list` 只读文档并报告状态，`update` 只做确定性的校验、替换和 git 提交。
+它不生成设计内容，也不调用模型：`list` 只读文档并报告状态。
 
 设计见 [`docs/design.md`](docs/design.md)。
 
@@ -70,21 +69,6 @@ text 只打印各类数量，不罗列全部文档路径，只额外列出非法
 - `file.md` 里没有命中任何项目文件的通配也会写进同一段（`unused-glob`），同样不影响 `ok`。
 - JSON 不合法、顶层不是对象、出现未知键或值不是正整数时分别报 `manifest.invalid`、`manifest.unknown`、`manifest.value`。
 
-## update
-
-```json
-{
-  "root": "/path/to/project",
-  "updates": [
-    { "source": "tmp/new-flow.md", "target": ".coder/flow.md" }
-  ]
-}
-```
-
-`source` 必须位于项目根目录的 `tmp/` 下，`target` 是 `.coder/` 下的任意文件，可以已经存在，也可以缺失。缺失时会创建目标文件和必要的父目录。要删除一个已存在的文件时，用 `{ "target": ".coder/flow.md", "delete": true }`，不需要 `source`；删除同样先校验再执行。使用 git 的项目请在 file.md 里用 `# .git/**` 覆盖 git 目录，并用 `# tmp/**` 覆盖暂存目录，否则 `list` 会按未覆盖文件报告。
-
-工具先校验全部项，任何一项不合法就拒绝并且不写任何文件；全部合法时直接替换或删除目标，不提交 git。
-
 ## 固化约定
 
 插件不接受配置。以下内容写死在代码里：
@@ -99,7 +83,7 @@ text 只打印各类数量，不罗列全部文档路径，只额外列出非法
 | 大文件提示 | 默认 `largeCodeFileBytes = 20480`；`.coder/manifest.json` 可覆盖；提示不影响 `ok` |
 | file.md 反向校验 | 具体路径必须存在；通配零命中只提示 |
 
-调用参数 `root` / `out` 只表示这次操作的位置；唯一可配置项是 `.coder/manifest.json` 里的 `largeCodeFileBytes`。
+调用参数 `root` 只表示这次操作的位置；唯一可配置项是 `.coder/manifest.json` 里的 `largeCodeFileBytes`。
 
 ## 开发
 

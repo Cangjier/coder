@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Coder",
-    "description": "检查项目的 .coder/ 设计与模块文档：list 报告缺失、非法、格式问题与模块索引；update 校验后替换或删除 .coder 下任意文件。"
+    "description": "检查项目的 .coder/ 设计与模块文档：list 报告缺失、非法、格式问题与模块索引。"
   }
 }

@@ -1,15 +1,12 @@
 /**
  * `coder`：给 coder 文档树一个确定性入口。
  *
- * 插件注册两个工具：
+ * 插件注册一个工具：
  *
  *   list    扫描项目根目录下的 `.coder/` 文档树，罗列全部文档，标出非法和
  *           缺失的预期文档，并按 `docs/design.md` 的格式约定逐份诊断；
  *           模块索引会和详情文件交叉检查。
- *
- *   update  用 `tmp/` 下的源文件替换 `.coder` 下的任意文档，或删除不再需要的
- *           文档；先整体校验，再一次性写入。
- *
+ * *
  * 文档目录、预期文档和格式规则都是固化的，插件不接受配置。
  * 本包是纯 ESM、零运行时依赖：不 import 任何 `@deepseek-ai/*` 或第三方包，
  * 只使用 Node 内置模块。
@@ -18,7 +15,6 @@
  */
 
 import { createListTool } from './src/tools/list.js'
-import { createUpdateTool } from './src/tools/update.js'
 
 /** 稳定的 Cordis 插件名（也是 cordis.patch.yml 里那一行的 id）。 */
 export const name = 'coder'
@@ -40,7 +36,6 @@ export function apply(ctx) {
       const registered = []
       const definitions = [
         createListTool(ctx.logger),
-        createUpdateTool(ctx.logger),
       ]
       for (const definition of definitions) {
         try {

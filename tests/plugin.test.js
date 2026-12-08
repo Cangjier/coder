@@ -112,13 +112,11 @@ describe('plugin wiring', () => {
   it('插件名与工具名符合设计', () => {
     assert.equal(pluginName, 'coder')
     const { tools } = mount()
-    assert.deepEqual([...tools.keys()], ['list', 'update'])
+    assert.deepEqual([...tools.keys()], ['list'])
     const definition = tools.get('list')
     assert.equal(definition.name, 'list')
     assert.equal(definition.parameters.type, 'object')
     assert.deepEqual(Object.keys(definition.parameters.properties), ['root'])
-    const update = tools.get('update')
-    assert.deepEqual(Object.keys(update.parameters.properties), ['root', 'updates'])
   })
 
   it('不导出 Config，文档集合固化', () => {

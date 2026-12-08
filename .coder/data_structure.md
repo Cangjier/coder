@@ -173,25 +173,3 @@ export interface Report {
   text: string
 }
 ```
-
-## 更新
-
-`update` 的输入是一组「tmp 源文件 → .coder 目标文件」；工具先整体校验，再一次性替换或删除。
-
-```ts
-export interface UpdateItem {
-  /** tmp/ 下的源文件，相对项目根目录 */
-  source: string
-  /** .coder 下的目标文件 */
-  target: string
-}
-
-export interface UpdateRequest {
-  files: UpdateItem[]
-}
-
-export interface UpdateResult {
-  /** 实际执行的替换与删除项 */
-  applied: { source?: string, target: string, delete?: boolean }[]
-}
-```

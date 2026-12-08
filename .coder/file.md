@@ -1,5 +1,5 @@
 # index.js
-插件入口：导出 name、inject 与 apply，注册 `list`、`update` 两个工具。
+插件入口：导出 name、inject 与 apply，注册 `list` 一个工具。
 # package.json
 包清单：声明 coder bundle、导出文件与测试脚本。
 # cordis.patch.yml
@@ -26,8 +26,6 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 `list` 工具：读取项目根目录、调用检查器、输出结构化报告与可读汇总。
 ## src/tools/root.js
 所有工具共用的项目根目录解析。
-## src/tools/update.js
-`update` 工具：校验 tmp 源与 .coder 目标，一次性替换或删除。
 # tests
 测试目录。
 ## tests/docs.test.js
@@ -40,8 +38,6 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 覆盖 *、**、? 与 tmp/** 的匹配行为。
 ## tests/plugin.test.js
 覆盖插件装配、工具注册与工具端到端调用。
-## tests/update.test.js
-覆盖源与目标校验、替换、新建与删除。
 # docs
 插件设计文档目录。
 ## docs/design.md
@@ -52,7 +48,5 @@ coder 的设计说明：文档约定、list 行为与格式规则。
 英文标题与描述。
 ## locale/zh.json
 中文标题与描述。
-# tmp/**
-update 的源文件暂存目录。
 # .git/**
 git 元数据目录。

@@ -10,7 +10,6 @@ flowchart TB
   end
   subgraph 工具层
     list["list 工具"]
-    update["update 工具"]
   end
   subgraph 扫描层
     walk["目录遍历"]
@@ -82,18 +81,6 @@ flowchart LR
   B --> C[收集 ts 围栏]
   C --> D[提取 interface]
   D --> E[空块 / 缺 interface / 重名]
-```
-
-## 局部视角：更新文档
-只回答「update 如何替换或删除文档」：先逐项校验路径、源文件与目标，再一次性写入。
-
-```mermaid
-flowchart LR
-  A[update 调用] --> B[校验 updates]
-  B --> C{全部合法?}
-  C -- 否 --> D[拒绝，不写任何文件]
-  C -- 是 --> E[替换或删除目标]
-  E --> F[返回 applied]
 ```
 
 ## 局部视角：大文件提示

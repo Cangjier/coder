@@ -60,7 +60,6 @@ flowchart TD
 flowchart TD
   A[加载 coder bundle] --> B[执行 apply]
   B --> C[注册 list]
-  B --> E[注册 update]
 ```
 ## 检查数据结构
 按 `##` 分段检查 data_structure.md 的 ts 围栏和 interface 声明。
@@ -71,15 +70,4 @@ flowchart TD
   B --> C[收集 ts 围栏]
   C --> D[提取 interface]
   D --> E[记录诊断]
-```
-## 更新文档
-update 从 tmp/ 读取源文件，目标可以是 .coder/ 下的任意文件；逐项校验后一次性替换或删除。
-
-```mermaid
-flowchart TD
-  A[update 调用] --> B[校验路径、源文件与目标]
-  B --> C{全部合法?}
-  C -- 否 --> D[拒绝，不写任何文件]
-  C -- 是 --> E[替换或删除]
-  E --> F[返回 applied]
 ```
