@@ -114,21 +114,9 @@ export interface ModuleEntry {
 - JSON 不合法、顶层不是对象、出现未知键或值不是正整数时分别报 `manifest.invalid`、`manifest.unknown`、`manifest.value`。
 - 配置只影响 `list` 的大文件提示，不改变文档检查规则。
 
-## lock.md
-
-`.coder/lock.md` 是锁状态文件，不是预期文档。
-
-- 第一行是固定声明：`.coder 被上锁，禁止直接修改文件，修改必须走 update。`
-- 第二行是 `sha256:<hex>`：递归遍历 `.coder/` 下除 `lock.md` 外的所有文件，按相对路径排序，逐个计算内容 sha256，把 hex 直接拼接后再计算 sha256。
-- 第三行起是 lock 时传入的用户授权原文，逐字保存。
-- 锁是软约束：不拦截文件系统或 bash 写入；`list` 和 `update` 通过 hash 发现直接修改。
-- `unlock` 会删除 lock.md；删除后可以自由修改 `.coder`，直到再次 lock。
-
-# 工具
-
 ## list
 
-dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状态为 `lock`；`module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。存在 `lock.md` 时，`list` 会校验它的声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
+dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`module-NNNN.md` 和 `manifest.json` 是可选文档，存在时检查内容格式，不存在不报缺失；其余不在预期集合、也不在可选白名单里的文档提示为非法文档。同时诊断每一个文档的内容格式，存在问题的，罗列诊断记录。如果缺失预期文档，将罗列所有缺失的文档。`list` 还会检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；`.coder` 自身或它下面的路径出现在 `file.md` 中会报错。`architecture.md`、`flow.md`、`data_structure.md` 和 `modules.md` 按各自的格式约定检查，`module-NNNN.md` 复用前三者的规则并检查子模块引用。反向校验 file.md 的引用：具体路径不存在报 `file.path.missing`，通配零命中只写入 `hints`（`kind: 'unused-glob'`）。大代码文件也不进入 diagnostics：超过 `manifest.json` 阈值（默认 20KB）的源码文件写入 `hints`（`kind: 'large-code'`）和 text 的「提示：」段，`ok` 不受影响。text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。
 
 ### 预期文档
 
@@ -140,7 +128,7 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 | `.coder/data_structure.md` | 关键数据结构 |
 | `.coder/modules.md` | 模块索引 |
 
-`.coder/lock.md` 状态为 `lock`，不计入预期文档。`.coder/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
+`.coder/module-NNNN.md` 和 `.coder/manifest.json` 是可选白名单：存在时检查内容格式，不存在不报缺失。预期文档集合是固化的，不接受配置。
 
 ### 格式约定
 
@@ -199,22 +187,12 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - 只允许 `largeCodeFileBytes` 一个键，其他键报 `manifest.unknown`。
 - `largeCodeFileBytes` 必须是正整数（字节），否则报 `manifest.value`。
 
-#### lock.md
-
-- 第一行必须与固定声明逐字一致，否则报 `lock.declaration`。
-- 第二行必须是 `sha256:<64 位小写 hex>`，否则报 `lock.hash.invalid`。
-- 第三行起必须有非空授权原文，否则报 `lock.authorization.missing`。
-- 当前 `.coder` 重新计算的 hash 必须与第二行一致，否则报 `lock.hash.mismatch`。
-- 文件不可读时报 `doc.unreadable`，hash 无法计算时报 `lock.hash.unreadable`。
-
 ### 输出
 
 `list` 返回一份结构化结果，并在 `text` 中给出可直接阅读的汇总：
 
-- `documents`：`.coder/` 下发现的全部文档，状态为 `expected`、`optional`、`illegal`、`missing` 或 `lock`。
-- `illegal` / `missing`：非法文档与缺失文档的路径清单；`lock.md` 不在其中，可选的模块详情也不计入缺失。
-- `lock`：`present`、`declarationValid`、`hash`、`hashMatches`、`currentHash`、`authorizationLength`；未上锁时为 `null`。
-- `summary.locked`：是否存在 `lock.md`。
+- `documents`：`.coder/` 下发现的全部文档，状态为 `expected`、`optional`、`illegal` 或 `missing`。
+- `illegal` / `missing`：非法文档与缺失文档的路径清单；可选的模块详情也不计入缺失。
 - `modules`：`modules.md` 里解析出的模块索引，包含 `code`、`line`、`description`。
 - `moduleDocs`：存在的模块详情，包含 `code`、`path`、`submodules`。
 - `summary.modules` / `summary.moduleFiles`：模块与模块详情数量。
@@ -225,24 +203,6 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 - `manifest`：生效的配置，包含 `largeCodeFileBytes`。
 - `ok`：没有非法文档、没有缺失文档、也没有任何诊断时为 `true`。
 
-## lock
-
-`lock` 写入 `.coder/lock.md`：
-
-- 输入 `authorization` 是用户授权原文，必须非空；原样写入第三行起。
-- 计算当前 `.coder` 的 hash（除 `lock.md`），写入第二行。
-- 已经存在 `lock.md` 时失败，不覆盖原锁。
-- 不提交 git。
-
-## unlock
-
-`unlock` 删除 `.coder/lock.md`：
-
-- 输入 `authorization` 必须与 lock.md 中保存的原文逐字一致，否则失败。
-- 不做 hash 拦截：hash 不一致时仍然解锁，并在结果中返回 `hashMatches:false`，提示自查。
-- 没有 `lock.md` 时失败。
-- 不提交 git。
-
 ## update
 
 `update` 用 `tmp/` 下的源文件替换 `.coder/` 下的文档，或删除 `.coder/` 下不再需要的文档。
@@ -251,31 +211,9 @@ dsh 调用 `list` 时，将会罗列 `.coder/` 下所有文档。`lock.md` 状�
 
 - `source` 必须位于项目根目录的 `tmp/` 下，是普通文件，使用 `/` 分隔；`delete: true` 的项不需要 `source`。
 - 使用 git 的项目在 file.md 中用 `# .git/**` 覆盖 git 目录，用 `# tmp/**` 覆盖暂存目录，避免覆盖检查把这些文件报成未描述。
-- `target` 是 `.coder/` 下的任意文件，例如 `.coder/flow.md`；`.coder/lock.md` 由工具维护，不能作为 target。
+- `target` 是 `.coder/` 下的任意文件，例如 `.coder/flow.md`。
 - 替换项的 `target` 可以已经存在，也可以缺失；缺失时创建它和必要的父目录。已存在时必须是普通文件。
 - 删除项的 `target` 必须已经存在且是普通文件；删除后父目录保留。
 - 同一目标只能出现一次。
-
-### 未上锁
-
-直接按源文件内容替换目标文件、删除删除项的目标文件，返回 `locked:false` 和「未上锁、update 用于流程变更、不推荐」的提示。不提交 git，不生成 key。
-
-### 已上锁
-
-第一次调用（不带 `key`）：
-
-- 检查 lock.md 的格式与 hash；不一致直接报错，提示自查直接修改。
-- 校验 `updates` 和源文件，生成随机 `key`；key 只保存在当前插件进程内存中，一次性使用，插件重启后失效。
-- 不修改任何文件。
-- 返回 key、文件清单和流程计划，要求 dsh 起子代理审查 tmp 源文件，判断文档补充还是文档调整。
-
-第二次调用（带 `key`、相同的 `updates`、`decision`、`review`）：
-
-- `decision` 为 `supplement`（文档补充）或 `adjustment`（文档调整）。
-- `branch` 是新建分支名，`adjustment` 时必填，且必须是不存在、合法的 git 分支名；`supplement` 不新建分支，不需要 `branch`。
-- `review` 是本次更新的用户授权原文，必须非空；工具只能校验它存在，无法验证来源，锁的授权原文仍保存在 lock.md 第三行。
-- 再次检查 lock hash，并核对 updates 的 source/target/源文件 hash 与第一次一致；任何变化直接报错。每一次 update 调用都会检查 hash。
-- 替换或删除目标文件，重新计算 lock hash 并写回 lock.md。
-- `supplement`：在当前分支提交目标文件（含删除）与 lock.md。
-- `adjustment`：先把当前工作区提交为 checkpoint，按传入的 `branch` 新建分支，再替换、删除、更新 hash 并提交。
-- 不 push；不做复杂回滚，git 和 dsh 的 fs 沙盒是保底。
+- 工具先校验全部项；任何一项不合法就拒绝，不写任何文件。
+- 全部合法时直接替换或删除目标，不提交 git。

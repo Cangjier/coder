@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Coder",
-    "description": "Checks a project's .coder/ design and module documents: list reports missing, illegal, and malformed files, validates module indexes, and verifies the lock hash; lock/unlock manage the lock; update replaces or deletes any .coder file through the review flow."
+    "description": "Checks a project's .coder/ design and module documents: list reports missing, illegal, and malformed files and validates module indexes; update replaces or deletes any .coder file after validating every item."
   }
 }

@@ -1,11 +1,9 @@
 # Coder
 
-Coder 是一个 DSH Host 插件，提供四个确定性工具：
+Coder 是一个 DSH Host 插件，提供两个确定性工具：
 
-- `list`：检查项目的 `.coder/` 文档树和锁 hash。
-- `lock`：写入 `.coder/lock.md`，记录当前 hash 和授权原文。
-- `unlock`：删除 `.coder/lock.md`。
-- `update`：用 `tmp/` 下的源文件替换 `.coder` 下的文档；上锁时分两步执行。
+- `list`：检查项目的 `.coder/` 文档树与模块索引。
+- `update`：用 `tmp/` 下的源文件替换 `.coder` 下的文档，或删除文档；校验后直接执行。
 
 它不生成设计内容，也不调用模型：`list` 只读文档并报告状态，`update` 只做确定性的校验、替换和 git 提交。
 
@@ -35,22 +33,21 @@ Coder 是一个 DSH Host 插件，提供四个确定性工具：
 
 
 
-`.coder/lock.md` 是锁状态文件，不属于五份预期文档；`list` 会把它标为 `lock`。模块详情属于可选白名单，存在时检查、不存在不报缺失。
+模块详情属于可选白名单，存在时检查、不存在不报缺失。
 
 `file.md` 的路径支持通配：`*` 匹配一个路径段内的任意字符，`**` 匹配零层或多层目录。`tmp/**` 同时表达目录 `tmp` 和它下面的文件，不需要再写 `tmp`。项目里的每个文件（`.coder` 自身除外）都必须被至少一个路径/通配覆盖；`file.md` 的标题也要指向真实路径——具体路径不存在报 `file.path.missing`，通配零命中只写入「提示」段（`unused-glob`），不改变 `ok`。`.coder` 自身或它下面的路径不能出现在 `file.md` 中，出现会报 `file.entry.coder`。
 
 ## list
 
-`list` 每次调用做八件事：
+`list` 每次调用做七件事：
 
-1. 罗列 `.coder/` 下的所有文档，`lock.md` 标为 `lock`。
-2. 不在预期集合、也不是 `lock.md`、也不在可选白名单（`module-NNNN.md`、`manifest.json`）里的文档标记为**非法文档**。
+1. 罗列 `.coder/` 下的所有文档。
+2. 不在预期集合、也不在可选白名单（`module-NNNN.md`、`manifest.json`）里的文档标记为**非法文档**。
 3. 列出所有**缺失**的预期文档；可选文档不存在时不报缺失。
 4. 按 [`docs/design.md`](docs/design.md) 的格式约定诊断每个存在的 Markdown 文档，返回带行号的诊断记录。
 5. 解析 `modules.md` 和存在的 `module-NNNN.md`：校验模块编码、说明、架构/流程/数据结构分段、子模块引用，以及索引与详情文件是否成对。
 6. 检查 `file.md` 是否覆盖项目里的所有文件，`.coder` 自身及其内容除外；反向校验标题引用：具体路径必须存在（否则 `file.path.missing`），通配零命中只写「提示」；`file.md` 中出现 `.coder` 会报错。
 7. 读取可选的 `.coder/manifest.json`（默认 `largeCodeFileBytes = 20480`），对超过阈值的源码文件生成拆分提示；提示写入 `hints` 与 text 的「提示：」段，不影响 `ok`。
-8. 存在 `lock.md` 时校验声明、hash 格式和当前 hash；hash 不一致报 `lock.hash.mismatch`。
 
 text 只打印各类数量，不罗列全部文档路径，只额外列出非法与缺失文档的路径；结构化结果仍包含完整的 `documents`。大文件提示只统计源码扩展名，跳过 `.git`、`node_modules`、`dist`、`build`、`out`、`target`、`vendor`、`coverage`、`tmp` 等目录。
 
@@ -73,18 +70,6 @@ text 只打印各类数量，不罗列全部文档路径，只额外列出非法
 - `file.md` 里没有命中任何项目文件的通配也会写进同一段（`unused-glob`），同样不影响 `ok`。
 - JSON 不合法、顶层不是对象、出现未知键或值不是正整数时分别报 `manifest.invalid`、`manifest.unknown`、`manifest.value`。
 
-## lock / unlock
-
-```json
-{ "root": "/path/to/project", "authorization": "用户授权原文" }
-```
-
-`lock` 写入 `.coder/lock.md`：第一行固定声明，第二行是当前 `.coder` 的 hash，第三行起原样保存 `authorization`。hash 的算法是：遍历 `.coder` 下除 `lock.md` 外的所有文件，按路径排序，逐个计算内容 sha256，拼接 hex 后再计算 sha256。已存在锁时 `lock` 失败。
-
-`unlock` 要求 `authorization` 与 lock.md 中保存的原文逐字一致，然后删除 lock.md。hash 不一致时仍然解锁，但返回 `hashMatches:false` 提示自查。
-
-锁是软约束：它不拦截 fs/bash。上锁期间直接修改 `.coder` 会被 `list` 和 `update` 的 hash 检查发现。
-
 ## update
 
 ```json
@@ -96,16 +81,9 @@ text 只打印各类数量，不罗列全部文档路径，只额外列出非法
 }
 ```
 
-`source` 必须位于项目根目录的 `tmp/` 下，`target` 是 `.coder/` 下的任意文件（`.coder/lock.md` 除外），可以已经存在，也可以缺失。缺失时会创建目标文件和必要的父目录。要删除一个已存在的文件时，用 `{ "target": ".coder/flow.md", "delete": true }`，不需要 `source`；删除同样受 lock hash 与 git 提交保护。使用 git 的项目请在 file.md 里用 `# .git/**` 覆盖 git 目录，并用 `# tmp/**` 覆盖暂存目录，否则 `list` 会按未覆盖文件报告。
+`source` 必须位于项目根目录的 `tmp/` 下，`target` 是 `.coder/` 下的任意文件，可以已经存在，也可以缺失。缺失时会创建目标文件和必要的父目录。要删除一个已存在的文件时，用 `{ "target": ".coder/flow.md", "delete": true }`，不需要 `source`；删除同样先校验再执行。使用 git 的项目请在 file.md 里用 `# .git/**` 覆盖 git 目录，并用 `# tmp/**` 覆盖暂存目录，否则 `list` 会按未覆盖文件报告。
 
-未上锁时直接替换或删除，返回「未上锁、update 用于流程变更、不推荐」的提示，不提交。
-
-已上锁时分两步：
-
-1. 第一次调用返回随机 `key` 和流程计划，不修改文件；dsh 起子代理审查 tmp 源文件，判断是文档补充还是文档调整。
-2. 第二次调用带相同的 `updates`、`key`、`decision`（`supplement` / `adjustment`）、`review`（本次更新的用户授权原文）；选择 `adjustment` 时还必须带 `branch`（新建分支名）。`update` 重新检查 lock hash 和源文件 hash，替换文件、更新 lock.md 的 hash，并按 decision 提交。
-
-`supplement` 在当前分支提交，不需要 `branch`。`adjustment` 先把当前工作区提交为 checkpoint，按传入的 `branch` 新建分支，再替换、更新 hash 并提交。不 push；复杂失败场景交给 git 和 dsh 的 fs 沙盒。
+工具先校验全部项，任何一项不合法就拒绝并且不写任何文件；全部合法时直接替换或删除目标，不提交 git。
 
 ## 固化约定
 
@@ -117,10 +95,9 @@ text 只打印各类数量，不罗列全部文档路径，只额外列出非法
 | 预期文档 | `file.md`、`architecture.md`、`flow.md`、`data_structure.md`、`modules.md` |
 | 覆盖范围 | 项目所有文件，`.coder` 自身及其内容除外 |
 | 模块编码 | `modules.md`、`module-NNNN.md` 与子模块只允许 `\d{4}` |
-| 非预期白名单 | `.coder/lock.md`（状态 `lock`）、`.coder/manifest.json`、`.coder/module-NNNN.md` |
+| 非预期白名单 | `.coder/manifest.json`、`.coder/module-NNNN.md` |
 | 大文件提示 | 默认 `largeCodeFileBytes = 20480`；`.coder/manifest.json` 可覆盖；提示不影响 `ok` |
 | file.md 反向校验 | 具体路径必须存在；通配零命中只提示 |
-| 锁 hash | 所有 `.coder` 文件（除 lock.md）内容 sha256 拼接后再 sha256 |
 
 调用参数 `root` / `out` 只表示这次操作的位置；唯一可配置项是 `.coder/manifest.json` 里的 `largeCodeFileBytes`。
 
@@ -131,4 +108,4 @@ npm test
 npm run check
 ```
 
-插件是纯 ESM、零运行时依赖，只使用 Node 内置模块。`list` 的扫描与校验逻辑在 `src/docs.js`，设计文档结构检查在 `src/design.js`，模块索引与详情在 `src/module.js`，Markdown 结构扫描在 `src/markdown.js`，锁格式与 hash 在 `src/lock.js`，git 操作在 `src/git.js`，工具定义在 `src/tools/`。
+插件是纯 ESM、零运行时依赖，只使用 Node 内置模块。`list` 的扫描与校验逻辑在 `src/docs.js`，设计文档结构检查在 `src/design.js`，模块索引与详情在 `src/module.js`，Markdown 结构扫描在 `src/markdown.js`，工具定义在 `src/tools/`。

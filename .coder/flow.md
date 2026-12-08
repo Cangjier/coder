@@ -60,7 +60,6 @@ flowchart TD
 flowchart TD
   A[加载 coder bundle] --> B[执行 apply]
   B --> C[注册 list]
-  B --> D[注册 lock / unlock]
   B --> E[注册 update]
 ```
 ## 检查数据结构
@@ -73,35 +72,14 @@ flowchart TD
   C --> D[提取 interface]
   D --> E[记录诊断]
 ```
-## 上锁
-lock 计算当前 .coder 的 hash，把声明、hash 和授权原文写进 lock.md。
-
-```mermaid
-flowchart TD
-  A[lock 调用] --> B[计算 .coder hash]
-  B --> C[写 .coder/lock.md]
-  C --> D[返回锁状态]
-```
-## 解锁
-unlock 校验授权原文，删除 lock.md；hash 不一致时仍然解锁并报告。
-
-```mermaid
-flowchart TD
-  A[unlock 调用] --> B[校验授权原文]
-  B --> C[删除 .coder/lock.md]
-  C --> D[返回 hashMatches]
-```
 ## 更新文档
-update 从 tmp/ 读取源文件，目标可以是 .coder/ 下的任意文件；上锁时先审查、再带 key 和 decision 执行。
+update 从 tmp/ 读取源文件，目标可以是 .coder/ 下的任意文件；逐项校验后一次性替换或删除。
 
 ```mermaid
 flowchart TD
-  A[update 调用] --> B{已上锁?}
-  B -- 否 --> C[直接替换]
-  B -- 是 --> D{带 key?}
-  D -- 否 --> E[返回 key 和审查计划]
-  D -- 是 --> F[校验 hash / key / 源文件]
-  F --> G{decision}
-  G -- 补充 --> H[替换 + 更新 hash + 提交]
-  G -- 调整 --> I[checkpoint + 按 branch 新建分支 + 提交]
+  A[update 调用] --> B[校验路径、源文件与目标]
+  B --> C{全部合法?}
+  C -- 否 --> D[拒绝，不写任何文件]
+  C -- 是 --> E[替换或删除]
+  E --> F[返回 applied]
 ```

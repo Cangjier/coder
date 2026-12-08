@@ -22,7 +22,6 @@ import path from 'node:path'
 
 import { validateArchitecture, validateData, validateFlow } from './design.js'
 import { matchGlob } from './glob.js'
-import { LOCK_DECLARATION, LOCK_RELATIVE, hashCoder, readLock } from './lock.js'
 import { analyzeMarkdown } from './markdown.js'
 import {
   MODULES_DOC,
@@ -102,7 +101,7 @@ export class CoderError extends Error {
  * 设计文档用 basename 判断。
  *
  * @param {string} relative - 相对于文档树目录的路径。
- * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'lock'|'generic'} 文档类型。
+ * @returns {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'generic'} 文档类型。
  */
 export function kindOf(relative) {
   const moduleKind = moduleKindOf(relative)
@@ -112,7 +111,6 @@ export function kindOf(relative) {
   if (base === 'architecture.md') return 'architecture'
   if (base === 'flow.md') return 'flow'
   if (base === 'data_structure.md') return 'data'
-  if (base === 'lock.md') return 'lock'
   return 'generic'
 }
 
@@ -409,7 +407,7 @@ function validateFile(doc, analysis) {
  *
  * @param {string} doc - 展示用文档路径。
  * @param {string} text - 文档正文。
- * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'lock'|'generic'} kind - 文档类型。
+ * @param {'file'|'architecture'|'flow'|'data'|'modules'|`module-${string}`|'generic'} kind - 文档类型。
  * @param {string[]} [files] - 项目文件；诊断文档用它检查文件通配范围。
  * @returns {object[]} 诊断。
  */
@@ -599,7 +597,7 @@ function formatReport(report) {
   const lines = [`Coder 文档检查：${report.docsRoot}`]
   if (!report.docsRootExists) lines.push(`（${DOCS_DIR}/ 不存在。）`)
   lines.push(
-    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜模块 ${report.summary.modules}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}${report.summary.locked ? '｜已上锁' : ''}`,
+    `预期 ${report.summary.expected}｜找到 ${report.summary.found}｜可选 ${report.summary.optional}｜非法 ${report.summary.illegal}｜缺失 ${report.summary.missing}｜诊断 ${report.summary.diagnostics}｜模块 ${report.summary.modules}${report.summary.hints > 0 ? `｜提示 ${report.summary.hints}` : ''}`,
   )
   if (report.illegal.length > 0) {
     lines.push('')
@@ -737,7 +735,7 @@ export async function inspectDocs({ root }) {
   }
 
   for (const relative of discovered) {
-    if (expectedSet.has(relative) || relative === LOCK_RELATIVE) continue
+    if (expectedSet.has(relative)) continue
     const optional = isOptionalDoc(relative)
     documents.push({
       path: displayPath(relative),
@@ -746,18 +744,6 @@ export async function inspectDocs({ root }) {
       status: optional ? 'optional' : 'illegal',
       exists: true,
       kind: kindOf(relative),
-    })
-  }
-
-  const hasLock = discovered.includes(LOCK_RELATIVE)
-  if (hasLock) {
-    documents.push({
-      path: displayPath(LOCK_RELATIVE),
-      relative: LOCK_RELATIVE,
-      absolute: path.join(docsRoot, LOCK_RELATIVE),
-      status: 'lock',
-      exists: true,
-      kind: 'lock',
     })
   }
 
@@ -784,7 +770,7 @@ export async function inspectDocs({ root }) {
   }
 
   for (const relative of discovered) {
-    if (!MARKDOWN_EXTENSION.test(relative) || relative === LOCK_RELATIVE) continue
+    if (!MARKDOWN_EXTENSION.test(relative)) continue
     const doc = displayPath(relative)
     const absolute = path.join(docsRoot, ...relative.split('/'))
     const text = await fs.readFile(absolute, 'utf8').catch((error) => {
@@ -866,71 +852,6 @@ export async function inspectDocs({ root }) {
     ...referenceHints,
   ]
 
-  let lock = hasLock
-    ? {
-        present: true,
-        path: displayPath(LOCK_RELATIVE),
-        declarationValid: false,
-        hash: null,
-        hashMatches: null,
-        currentHash: null,
-        authorizationLength: 0,
-      }
-    : null
-  if (hasLock) {
-    const doc = displayPath(LOCK_RELATIVE)
-    let parsed = null
-    try {
-      parsed = await readLock(docsRoot)
-    } catch (error) {
-      diagnostics.push(
-        diagnostic(doc, 1, 'doc.unreadable', `无法读取文件：${error instanceof Error ? error.message : String(error)}`),
-      )
-    }
-    if (parsed !== null) {
-      let hashMatches = null
-      let currentHash = null
-      if (parsed.hashValid) {
-        try {
-          currentHash = (await hashCoder(docsRoot)).hash
-          hashMatches = currentHash === parsed.hash
-        } catch (error) {
-          diagnostics.push(
-            diagnostic(
-              doc,
-              2,
-              'lock.hash.unreadable',
-              `无法重新计算 .coder 的 hash：${error instanceof Error ? error.message : String(error)}`,
-            ),
-          )
-        }
-      }
-      if (!parsed.declarationValid) {
-        diagnostics.push(diagnostic(doc, 1, 'lock.declaration', `第一行必须是固定声明：${LOCK_DECLARATION}`))
-      }
-      if (!parsed.hashValid) {
-        diagnostics.push(diagnostic(doc, 2, 'lock.hash.invalid', '第二行必须是 sha256:<64 位小写 hex>。'))
-      }
-      if (!parsed.authorizationPresent) {
-        diagnostics.push(diagnostic(doc, 3, 'lock.authorization.missing', '第三行起缺少用户授权原文。'))
-      }
-      if (parsed.hashValid && hashMatches === false) {
-        diagnostics.push(
-          diagnostic(doc, 2, 'lock.hash.mismatch', 'lock.md 记录的 hash 与当前 .coder 的内容不一致；请自查哪些文件被直接修改。'),
-        )
-      }
-      lock = {
-        present: true,
-        path: doc,
-        declarationValid: parsed.declarationValid,
-        hash: parsed.hash,
-        hashMatches,
-        currentHash,
-        authorizationLength: parsed.authorization.length,
-      }
-    }
-  }
-
   const illegal = documents.filter((document) => document.status === 'illegal').map((document) => document.path)
   const missing = documents.filter((document) => document.status === 'missing').map((document) => document.path)
   const summary = {
@@ -943,7 +864,6 @@ export async function inspectDocs({ root }) {
     modules: modules.length,
     moduleFiles: moduleDocs.length,
     hints: hints.length,
-    locked: lock !== null,
   }
   const ok = illegal.length === 0 && missing.length === 0 && diagnostics.length === 0
 
@@ -960,7 +880,6 @@ export async function inspectDocs({ root }) {
     moduleDocs,
     hints,
     manifest: { largeCodeFileBytes },
-    lock,
     summary,
   }
   report.text = formatReport(report)

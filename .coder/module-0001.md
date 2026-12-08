@@ -15,7 +15,6 @@ flowchart TB
     module["模块文档检查"]
     coverage["file.md 覆盖检查"]
     hint["大文件提示"]
-    lock["lock hash 检查"]
   end
   subgraph 汇总
     report["报告与 text"]
@@ -30,7 +29,6 @@ flowchart TB
   module --> report
   coverage --> report
   hint --> report
-  lock --> report
 ```
 ## 局部视角：格式分派
 每份文档按 `.coder/` 相对路径确定类型，再进入对应检查器；未知路径只作为非法文档报告。

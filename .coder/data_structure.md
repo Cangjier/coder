@@ -102,10 +102,9 @@ export type DocumentKind =
   | 'data'
   | 'modules'
   | `module-${string}`
-  | 'lock'
   | 'generic'
 
-export type DocumentStatus = 'expected' | 'optional' | 'illegal' | 'missing' | 'lock'
+export type DocumentStatus = 'expected' | 'optional' | 'illegal' | 'missing'
 
 export interface DocumentEntry {
   /** 展示用路径，例如 .coder/flow.md */
@@ -145,8 +144,6 @@ export interface Summary {
   moduleFiles: number
   /** 提示数 */
   hints: number
-  /** .coder/lock.md 是否存在 */
-  locked: boolean
 }
 
 export interface Report {
@@ -172,83 +169,29 @@ export interface Report {
   /** 生效的 manifest 配置 */
   manifest: Manifest
   summary: Summary
-  /** 锁的状态；未上锁时为 null */
-  lock: LockReport | null
   /** 可直接阅读的汇总文本 */
   text: string
 }
 ```
 
-## 锁
-
-`.coder/lock.md` 是锁状态文件；第一行是固定声明，第二行是 hash，第三行起是授权原文。`list` 解析它并报告 hash 是否匹配。
-
-```ts
-export interface LockFile {
-  /** 固定声明 */
-  declaration: string
-  /** 所有 .coder 文件（除 lock.md）内容 hash 拼接后的 sha256 */
-  hash: string
-  /** 用户授权原文，逐字保存 */
-  authorization: string
-}
-
-export interface LockReport {
-  present: boolean
-  /** 第一行是否为固定声明 */
-  declarationValid: boolean
-  /** 第二行记录的 hash */
-  hash: string | null
-  /** 重新计算的 hash 是否与记录一致；无法计算时为 null */
-  hashMatches: boolean | null
-  /** 当前 .coder 的 hash */
-  currentHash: string | null
-  /** 授权原文的长度，不返回原文本身 */
-  authorizationLength: number
-}
-```
-
 ## 更新
 
-`update` 的输入是一组「tmp 源文件 → .coder 目标文件」；上锁时第一次调用只返回 key 和计划，第二次调用才替换。
+`update` 的输入是一组「tmp 源文件 → .coder 目标文件」；工具先整体校验，再一次性替换或删除。
 
 ```ts
 export interface UpdateItem {
   /** tmp/ 下的源文件，相对项目根目录 */
   source: string
-  /** .coder 下的目标文件，不能是 .coder/lock.md */
+  /** .coder 下的目标文件 */
   target: string
 }
 
 export interface UpdateRequest {
-  locked: boolean
-  /** 第一次调用返回的随机 key，仅当前进程内存有效 */
-  key?: string
-  phase?: 'review'
   files: UpdateItem[]
 }
 
-export interface UpdateDecision {
-  /** 第一次调用返回的随机 key */
-  key: string
-  decision: 'supplement' | 'adjustment'
-  /** 本次更新的用户授权原文 */
-  review: string
-  /** adjustment 时传入的新建分支名 */
-  branch?: string
-}
-
 export interface UpdateResult {
-  locked: boolean
-  decision?: 'supplement' | 'adjustment'
-  /** supplement 为当前分支；adjustment 为传入的新分支名 */
-  branch?: string
-  /** adjustment 分支前的 checkpoint commit；没有变化时为 null */
-  checkpoint?: string | null
-  /** 本次 update 的 commit；没有变化时为 null */
-  commit?: string | null
-  /** 更新后的锁 hash */
-  hash?: string
-  applied?: UpdateItem[]
+  /** 实际执行的替换与删除项 */
+  applied: { source?: string, target: string, delete?: boolean }[]
 }
 ```

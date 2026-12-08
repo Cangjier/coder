@@ -1,5 +1,5 @@
 # index.js
-插件入口：导出 name、inject 与 apply，注册 `list`、`lock`、`unlock`、`update` 四个工具。
+插件入口：导出 name、inject 与 apply，注册 `list`、`update` 两个工具。
 # package.json
 包清单：声明 coder bundle、导出文件与测试脚本。
 # cordis.patch.yml
@@ -20,20 +20,14 @@ Markdown 结构扫描：提取标题、围栏、行号和未闭合围栏。
 设计文档结构检查：architecture.md、flow.md 与 data_structure.md 的视角、场景与 ts interface 规则，供模块详情复用。
 ## src/module.js
 模块文档：解析 modules.md 与可选的 module-NNNN.md，校验模块编码、说明、架构/流程/数据结构分段与子模块引用。
-## src/lock.js
-锁文件：lock.md 的格式解析、.coder hash 计算与读写。
-## src/git.js
-update 的 git 操作：提交指定文件、checkpoint 与新建分支。
 # src/tools
 工具定义目录。
 ## src/tools/list.js
 `list` 工具：读取项目根目录、调用检查器、输出结构化报告与可读汇总。
-## src/tools/lock.js
-`lock` / `unlock` 工具：写入或删除 lock.md，处理授权原文。
 ## src/tools/root.js
 所有工具共用的项目根目录解析。
 ## src/tools/update.js
-`update` 工具：校验 tmp 源与 .coder 目标、上锁时分两步、替换或删除并更新 hash，按 decision 提交。
+`update` 工具：校验 tmp 源与 .coder 目标，一次性替换或删除。
 # tests
 测试目录。
 ## tests/docs.test.js
@@ -46,10 +40,8 @@ update 的 git 操作：提交指定文件、checkpoint 与新建分支。
 覆盖 *、**、? 与 tmp/** 的匹配行为。
 ## tests/plugin.test.js
 覆盖插件装配、工具注册与工具端到端调用。
-## tests/lock.test.js
-覆盖 lock/unlock、lock.md 格式、hash 比对与 list 诊断。
 ## tests/update.test.js
-覆盖未上锁替换、上锁两步、key/review、补充提交、调整分支与 hash 校验。
+覆盖源与目标校验、替换、新建与删除。
 # docs
 插件设计文档目录。
 ## docs/design.md

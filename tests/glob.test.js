@@ -48,7 +48,7 @@ describe('matchGlob', () => {
   it('字面量按原样匹配', () => {
     assert.equal(matchGlob('README.md', 'README.md'), true)
     assert.equal(matchGlob('README.md', 'readme.md'), false)
-    assert.equal(matchGlob('.coder/lock.md', '.coder/lock.md'), true)
+    assert.equal(matchGlob('.coder/manifest.json', '.coder/manifest.json'), true)
   })
 
   it('空模式和越界路径不匹配', () => {

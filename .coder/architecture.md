@@ -1,6 +1,6 @@
 # 架构
 ## 全局视角
-从 Host 的 tools 服务到五个工具，再向下经过扫描层和检查层；file.md 的通配覆盖项目文件并反向检查标题引用，模块文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示。
+从 Host 的 tools 服务到两个工具，再向下经过扫描层和检查层；file.md 的通配覆盖项目文件并反向检查标题引用，模块文档由 list 校验格式和交叉引用，大代码文件由 list 给出拆分提示。
 
 ```mermaid
 flowchart TB
@@ -10,8 +10,6 @@ flowchart TB
   end
   subgraph 工具层
     list["list 工具"]
-    lock["lock 工具"]
-    unlock["unlock 工具"]
     update["update 工具"]
   end
   subgraph 扫描层
@@ -25,22 +23,11 @@ flowchart TB
     flow["flow.md 校验"]
     data["data_structure.md 校验"]
     module["模块文档校验"]
-    lockHash["lock.md hash 校验"]
     report["报告汇总"]
-  end
-  subgraph 锁层
-    lockFile["lock.md"]
-    hash["hash 计算"]
-  end
-  subgraph 提交层
-    git["git commit / 分支"]
   end
   宿主层 --> 工具层
   工具层 --> 扫描层
-  工具层 --> 锁层
-  工具层 --> 提交层
   扫描层 --> 检查层
-  锁层 --> 检查层
   检查层 --> report
 ```
 
@@ -97,21 +84,16 @@ flowchart LR
   D --> E[空块 / 缺 interface / 重名]
 ```
 
-## 局部视角：锁定与更新
-只回答「lock 如何约束修改、update 如何放行修改」；hash 计算复用全局图的锁层。
+## 局部视角：更新文档
+只回答「update 如何替换或删除文档」：先逐项校验路径、源文件与目标，再一次性写入。
 
 ```mermaid
 flowchart LR
-  A[lock] --> B[计算 hash]
-  B --> C[写 lock.md]
-  D[update] --> E{已上锁?}
-  E -- 否 --> F[直接替换，不提交]
-  E -- 是 --> G{带 key?}
-  G -- 否 --> H[返回 key 和审查计划]
-  G -- 是 --> I[校验 hash / key / 源文件]
-  I --> J{decision}
-  J -- 补充 --> K[替换 + 更新 hash + 提交]
-  J -- 调整 --> L[checkpoint + 新分支 + 替换 + 提交]
+  A[update 调用] --> B[校验 updates]
+  B --> C{全部合法?}
+  C -- 否 --> D[拒绝，不写任何文件]
+  C -- 是 --> E[替换或删除目标]
+  E --> F[返回 applied]
 ```
 
 ## 局部视角：大文件提示

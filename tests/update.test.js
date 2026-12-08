@@ -1,6 +1,5 @@
 /**
- * update 的行为测试：tmp 源文件、未上锁替换、上锁两步、key/review、
- * 文档补充提交和文档调整分支。
+ * update 的行为测试：tmp 源文件、替换、新建、删除与输入校验。
  */
 
 import assert from 'node:assert/strict'
@@ -11,7 +10,6 @@ import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 
 import { inspectDocs } from '../src/docs.js'
-import { createLockTool } from '../src/tools/lock.js'
 import { createUpdateTool } from '../src/tools/update.js'
 import { MODULES_EMPTY } from './fixtures.js'
 
@@ -116,10 +114,10 @@ function commitCount(root) {
   return git(root, 'rev-list', '--count', 'HEAD').trim()
 }
 
-describe('update 未上锁', () => {
-  it('直接从 tmp 替换，返回未上锁与不推荐提示，不提交', async () => {
+describe('update 文档', () => {
+  it('直接从 tmp 替换，不提交', async () => {
     const root = writeProject()
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n未上锁更新\n`)
+    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n替换更新\n`)
     const before = commitCount(root)
 
     const result = await createUpdateTool(logger).execute(
@@ -127,10 +125,7 @@ describe('update 未上锁', () => {
       { cwd: root },
     )
 
-    assert.equal(result.locked, false)
-    assert.match(result.text, /未上锁/)
-    assert.match(result.text, /不推荐/)
-    assert.match(flowOf(root), /未上锁更新/)
+    assert.match(flowOf(root), /替换更新/)
     assert.equal(commitCount(root), before)
   })
 
@@ -144,7 +139,6 @@ describe('update 未上锁', () => {
       { cwd: root },
     )
 
-    assert.equal(result.locked, false)
     assert.match(readFileSync(join(root, '.coder', 'manifest.json'), 'utf8'), /40960/)
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
@@ -160,13 +154,12 @@ describe('update 未上锁', () => {
       { cwd: root },
     )
 
-    assert.equal(result.locked, false)
     assert.match(readFileSync(join(root, '.coder', 'manifest.json'), 'utf8'), /largeCodeFileBytes/)
     const report = await inspectDocs({ root })
     assert.equal(report.ok, true)
   })
 
-  it('未上锁时按 delete 删除目标文件', async () => {
+  it('按 delete 删除目标文件', async () => {
     const root = writeProject()
     writeFileSync(join(root, '.coder', 'manifest.json'), '{ "largeCodeFileBytes": 20480 }\n')
     const target = '.coder/manifest.json'
@@ -175,7 +168,6 @@ describe('update 未上锁', () => {
       { cwd: root },
     )
 
-    assert.equal(result.locked, false)
     assert.deepEqual(result.applied, [{ target, delete: true }])
     assert.equal(existsSync(join(root, '.coder', 'manifest.json')), false)
     const report = await inspectDocs({ root })
@@ -195,10 +187,6 @@ describe('update 未上锁', () => {
       /target 必须位于/,
     )
     await assert.rejects(
-      () => tool.execute({ root, updates: [{ source: 'tmp/x.md', target: '.coder/lock.md' }] }, { cwd: root }),
-      /lock\.md/,
-    )
-    await assert.rejects(
       () => tool.execute({ root, updates: [{ source: 'tmp/x.md', target: '.coder/../outside.md' }] }, { cwd: root }),
       /target 不能包含/,
     )
@@ -213,159 +201,5 @@ describe('update 未上锁', () => {
       () => tool.execute({ root, updates: [{ target: '.coder/nope.md', delete: true }] }, { cwd: root }),
       /不存在/,
     )
-  })
-})
-
-describe('update 已上锁', () => {
-  it('第一次只返回 key 和计划，第二次补充后才替换并提交', async () => {
-    const root = writeProject()
-    await createLockTool(logger).execute({ root, authorization: '授权补充' }, { cwd: root })
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n文档补充\n`)
-    const before = commitCount(root)
-    const branchBefore = git(root, 'rev-parse', '--abbrev-ref', 'HEAD').trim()
-    const tool = createUpdateTool(logger)
-
-    const first = await tool.execute({ root, updates: UPDATES }, { cwd: root })
-    assert.equal(first.locked, true)
-    assert.equal(first.phase, 'review')
-    assert.match(first.key, /^[0-9a-f]{64}$/)
-    assert.match(first.text, /子代理/)
-    assert.equal(flowOf(root), FLOW_OK)
-    assert.equal(commitCount(root), before)
-
-    await assert.rejects(
-      () => tool.execute(
-        { root, updates: UPDATES, key: first.key, decision: 'supplement', review: '授权补充', branch: 'nope' },
-        { cwd: root },
-      ),
-      /不需要 branch/,
-    )
-
-    const second = await tool.execute(
-      { root, updates: UPDATES, key: first.key, decision: 'supplement', review: '授权补充' },
-      { cwd: root },
-    )
-
-    assert.equal(second.locked, true)
-    assert.equal(second.decision, 'supplement')
-    assert.equal(second.branch, branchBefore)
-    assert.match(second.commit, /^[0-9a-f]{40}$/)
-    assert.match(flowOf(root), /文档补充/)
-    assert.equal(commitCount(root), String(Number(before) + 1))
-    assert.match(git(root, 'log', '-1', '--format=%s'), /supplement/)
-
-    const report = await inspectDocs({ root })
-    assert.equal(report.ok, true)
-    assert.equal(report.lock.hashMatches, true)
-    assert.equal(report.summary.locked, true)
-
-    await assert.rejects(
-      () => tool.execute({ root, updates: UPDATES, key: first.key, decision: 'supplement', review: '授权补充' }, { cwd: root }),
-      /key 无效/,
-    )
-  })
-
-  it('已上锁时按 delete 删除 manifest 并提交', async () => {
-    const root = writeProject()
-    writeFileSync(join(root, '.coder', 'manifest.json'), '{ "largeCodeFileBytes": 20480 }\n')
-    git(root, 'add', '-A')
-    git(root, 'commit', '-qm', 'manifest')
-    await createLockTool(logger).execute({ root, authorization: '授权归档' }, { cwd: root })
-    const tool = createUpdateTool(logger)
-    const updates = [{ target: '.coder/manifest.json', delete: true }]
-
-    const first = await tool.execute({ root, updates }, { cwd: root })
-    assert.equal(first.phase, 'review')
-    assert.deepEqual(first.files, [{ target: '.coder/manifest.json', delete: true }])
-
-    const second = await tool.execute(
-      { root, updates, key: first.key, decision: 'supplement', review: '授权归档' },
-      { cwd: root },
-    )
-
-    assert.equal(second.decision, 'supplement')
-    assert.match(second.commit, /^[0-9a-f]{40}$/)
-    assert.equal(existsSync(join(root, '.coder', 'manifest.json')), false)
-    assert.match(git(root, 'log', '-1', '--format=%s'), /supplement/)
-    const report = await inspectDocs({ root })
-    assert.equal(report.ok, true)
-    assert.equal(report.lock.hashMatches, true)
-  })
-
-  it('第一次和第二次之间源文件变化时拒绝', async () => {
-    const root = writeProject()
-    await createLockTool(logger).execute({ root, authorization: '授权' }, { cwd: root })
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n第一次\n`)
-    const tool = createUpdateTool(logger)
-    const first = await tool.execute({ root, updates: UPDATES }, { cwd: root })
-
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n第二次改\n`)
-    await assert.rejects(
-      () => tool.execute({ root, updates: UPDATES, key: first.key, decision: 'supplement', review: '授权' }, { cwd: root }),
-      /内容发生变化/,
-    )
-    assert.equal(flowOf(root), FLOW_OK)
-  })
-
-  it('lock hash 不一致时 update 直接拒绝', async () => {
-    const root = writeProject()
-    await createLockTool(logger).execute({ root, authorization: '授权' }, { cwd: root })
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n更新\n`)
-    writeFileSync(join(root, '.coder', 'flow.md'), `${FLOW_OK}\n直接改\n`)
-
-    await assert.rejects(
-      () => createUpdateTool(logger).execute({ root, updates: UPDATES }, { cwd: root }),
-      /hash/,
-    )
-    assert.match(flowOf(root), /直接改/)
-  })
-
-  it('文档调整先 checkpoint 再新建分支', async () => {
-    const root = writeProject()
-    await createLockTool(logger).execute({ root, authorization: '授权调整' }, { cwd: root })
-    writeFileSync(join(root, 'tmp', 'new-flow.md'), `${FLOW_OK}\n文档调整\n`)
-    const tool = createUpdateTool(logger)
-
-    const first = await tool.execute({ root, updates: UPDATES }, { cwd: root })
-
-    await assert.rejects(
-      () => tool.execute({ root, updates: UPDATES, key: first.key, decision: 'adjustment', review: '授权调整' }, { cwd: root }),
-      /branch/,
-    )
-    git(root, 'branch', 'taken-branch')
-    await assert.rejects(
-      () => tool.execute(
-        { root, updates: UPDATES, key: first.key, decision: 'adjustment', review: '授权调整', branch: 'taken-branch' },
-        { cwd: root },
-      ),
-      /已经存在/,
-    )
-
-    const second = await tool.execute(
-      {
-        root,
-        updates: UPDATES,
-        key: first.key,
-        decision: 'adjustment',
-        review: '授权调整',
-        branch: 'coder/design-test',
-      },
-      { cwd: root },
-    )
-
-    assert.equal(second.decision, 'adjustment')
-    assert.equal(second.branch, 'coder/design-test')
-    assert.match(second.checkpoint, /^[0-9a-f]{40}$/)
-    assert.match(second.commit, /^[0-9a-f]{40}$/)
-    assert.equal(git(root, 'rev-parse', '--abbrev-ref', 'HEAD').trim(), second.branch)
-    assert.match(flowOf(root), /文档调整/)
-    assert.match(git(root, 'log', '--all', '--format=%s'), /checkpoint before design adjustment/)
-    assert.match(git(root, 'log', '--all', '--format=%s'), /adjustment/)
-
-    const branches = git(root, 'branch', '--list').trim()
-    assert.match(branches, /coder\/design-test/)
-
-    const report = await inspectDocs({ root })
-    assert.equal(report.lock.hashMatches, true)
   })
 })
